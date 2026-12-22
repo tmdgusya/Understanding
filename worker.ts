@@ -1,5 +1,5 @@
 // The agents' tools: how to write a good map is in the namespace's instructions, the plugin's real product.
-import { agentKind, agentTool, arr, defineFacet, obj, opt, str, Workspace, WorkspaceId } from "@earendil-works/pi-roam/v1";
+import { agentKind, agentTool, arr, bool, defineFacet, obj, opt, str, Workspace, WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { chord } from "@earendil-works/pi-roam/v1/worker";
 import {
 	answered, defineTool, getThingWith, MAKER_NOTE, makeAsAgents, type SessionObjects, thingTools, WORKSPACE_FROM,
@@ -79,6 +79,7 @@ function write() {
 		name: "write",
 		description: `Replaces a map (${FROM}) whole. Progress and comments stay with their node ids.`,
 		parameters: obj({ map: MapId, spec: MapSpec }),
+		structuredOutputSchema: obj({ ok: bool() }),
 		execute: async ({ map: id, spec }, _api, context) => {
 			await chord(async (ctx) => (await getThingWith(MapKind, id, "write", ctx)).replace({ spec }, ctx), context);
 			return answered({ ok: true });
@@ -91,6 +92,7 @@ function upsert() {
 		name: "upsert",
 		description: `Adds or replaces concepts (by id) and links (by from and to) in a map (${FROM}). A new node goes at the end of the learning order, or before the node \`before\`.`,
 		parameters: obj({ map: MapId, nodes: opt(arr(MapNode)), edges: opt(arr(MapEdge)), before: opt(str()) }),
+		structuredOutputSchema: obj({ ok: bool() }),
 		execute: async ({ map: id, nodes = [], edges = [], before }, _api, context) => {
 			await chord(async (ctx) => {
 				const thing = await getThingWith(MapKind, id, "write", ctx);
@@ -118,6 +120,7 @@ function reply() {
 		name: "reply",
 		description: `Answers a learner's comment on a map (${FROM}), shown under it.`,
 		parameters: obj({ map: MapId, commentId: str({ min: 1, max: 80 }), text: str({ min: 1, max: 4_000 }) }),
+		structuredOutputSchema: obj({ ok: bool() }),
 		execute: async ({ map: id, commentId, text }, _api, context) => {
 			await chord(
 				async (ctx) =>
@@ -135,6 +138,7 @@ function assess() {
 		name: "assess",
 		description: `Records how far the learner understands a concept (node id) or link (\`from-to\`) in a map (${FROM}), from their own words or work. The note is shown to them.`,
 		parameters: obj({ map: MapId, id: str({ min: 1, max: 81 }), level: Level, note: str({ max: 1_000 }) }),
+		structuredOutputSchema: obj({ ok: bool() }),
 		execute: async ({ map: mapId, ...verdict }, _api, context) => {
 			await chord(async (ctx) => (await getThingWith(MapKind, mapId, "write", ctx)).assess(verdict, ctx), context);
 			return answered({ ok: true });

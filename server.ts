@@ -1,4 +1,4 @@
-import { callerKeyOf, defineFacet, invalid } from "@earendil-works/pi-roam/v1";
+import { callerKeyOf, defineFacet, invalid, until } from "@earendil-works/pi-roam/v1";
 import { Gives, ServerRuntime, thingServer, WorkspaceKindOf } from "@earendil-works/pi-roam/v1/server";
 import { DATA_BYTES_MAX, MapData, MapKind, MapSpec } from "./contract.ts";
 import { messages } from "./messages.ts";
@@ -46,7 +46,7 @@ export default defineFacet((host) => {
 					return null;
 				},
 				assess: async ({ id, level, note }, ctx) => {
-					const { nodes, edges } = spec.value;
+					const { nodes, edges } = await until(spec.value, () => true, ctx);
 					if (!nodes.some((n) => n.id === id) && !edges.some((e) => `${e.from}-${e.to}` === id)) {
 						throw invalid("args", `understanding-map: no concept or link "${id}"`);
 					}
