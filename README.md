@@ -1,4 +1,4 @@
-# Understanding Map
+# Understanding
 
 A Pi Roam plugin for learning something well enough to use it.
 
@@ -19,7 +19,7 @@ exact gap, and grows the map.
 
 ## Use
 
-Install: `pi-roam plugin install <this repository>` (Pi Roam 1.10 or newer). Then tell your agent in a session:
+Install: `pi-roam plugin install https://github.com/tmdgusya/Understanding` (Pi Roam 1.10 or newer). Then tell your agent in a session:
 "Make me an understanding map about how interest rates move house prices." `examples/next-token.json` is a full
 example (in Korean): how a language model picks the next word.
 

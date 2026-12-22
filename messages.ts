@@ -2,7 +2,7 @@ import { understandingMapPlugin } from "./plugin.ts";
 
 export const messages = understandingMapPlugin.messages({
 	en: {
-		kindTitle: "Understanding map",
+		kindTitle: "Understanding",
 		view: "Map",
 		tickRead: "Learn",
 		tickWrite: "Edit the map",
