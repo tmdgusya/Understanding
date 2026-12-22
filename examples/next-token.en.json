@@ -1,0 +1,1403 @@
+{
+ "title": "How does AI pick the next word?",
+ "nodes": [
+  {
+   "id": "vocab",
+   "title": "Vocabulary",
+   "col": 1,
+   "row": 1,
+   "headline": "The pieces a model knows are fixed in advance",
+   "body": "A model never sees letters, only numbers. So it needs a list that gives each piece a number: the vocabulary. The list is made from a corpus, a huge pile of text. Letters that often appear together in the corpus become one piece, because one number for a common group means fewer tokens to read. Rare or brand-new words don't earn a place of their own.",
+   "summary": "Letters that often appear together in the corpus get one number.",
+   "lab": {
+    "type": "steps",
+    "intro": "Say the vocabulary holds only low (412), est (871), sk (88), ib (23) and idi (41).",
+    "variants": [
+     {
+      "label": "lowest",
+      "frames": [
+       {
+        "caption": "Not in the list as a whole, but two pieces cover it.",
+        "chips": [
+         {
+          "text": "low",
+          "sub": "412"
+         },
+         {
+          "text": "est",
+          "sub": "871"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "label": "skibidi",
+      "frames": [
+       {
+        "caption": "A rare word breaks into smaller pieces.",
+        "chips": [
+         {
+          "text": "sk",
+          "sub": "88"
+         },
+         {
+          "text": "ib",
+          "sub": "23"
+         },
+         {
+          "text": "idi",
+          "sub": "41"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "practice": [
+    {
+     "title": "Your field's vocabulary",
+     "task": "Imagine a vocabulary built only from texts you work with. Name three words that would become one piece and one that would be split. Why?",
+     "lookFor": "Judges by frequency, not by importance"
+    }
+   ],
+   "quiz": {
+    "question": "Why is “skibidi” probably not in the vocabulary as one piece?",
+    "options": [
+     {
+      "text": "It has too many letters",
+      "feedback": "Length matters less than how often it appears."
+     },
+     {
+      "text": "It appeared too rarely in the corpus",
+      "feedback": "Right. It can still be read through smaller pieces."
+     },
+     {
+      "text": "It never appeared at all, since every word in the corpus gets a place",
+      "feedback": "The list has a fixed size, so rare words are left out even when they do appear."
+     }
+    ],
+    "answer": 1
+   }
+  },
+  {
+   "id": "token",
+   "title": "Token",
+   "col": 0,
+   "row": 0,
+   "headline": "AI reads text in pieces",
+   "body": "A model doesn't take a sentence whole. It cuts text into small pieces, a word or part of a word, and each piece is a token. The cuts aren't random: every piece must be in the vocabulary, a list made in advance. A word that isn't in the list has no number, so it must be split into smaller pieces that are. Many models start from the smallest pieces and join neighbours in the order of a rule table (BPE). What is left when nothing more can be joined are the tokens.",
+   "summary": "The tokenizer joins pieces by ranked rules and turns them into numbers.",
+   "lab": {
+    "type": "steps",
+    "intro": "Pick an example and play it. The rules are made up.",
+    "variants": [
+     {
+      "label": "lowest (4 rules)",
+      "frames": [
+       {
+        "caption": "Start from the smallest pieces. Guess how many will be left.",
+        "chips": [
+         {
+          "text": "l"
+         },
+         {
+          "text": "o"
+         },
+         {
+          "text": "w"
+         },
+         {
+          "text": "e"
+         },
+         {
+          "text": "s"
+         },
+         {
+          "text": "t"
+         }
+        ]
+       },
+       {
+        "caption": "The best-ranked neighbours are l + o (rule 1).",
+        "chips": [
+         {
+          "text": "l",
+          "tone": "on"
+         },
+         {
+          "text": "o",
+          "tone": "on"
+         },
+         {
+          "text": "w"
+         },
+         {
+          "text": "e"
+         },
+         {
+          "text": "s"
+         },
+         {
+          "text": "t"
+         }
+        ]
+       },
+       {
+        "caption": "Joined into one piece.",
+        "chips": [
+         {
+          "text": "lo",
+          "tone": "on"
+         },
+         {
+          "text": "w"
+         },
+         {
+          "text": "e"
+         },
+         {
+          "text": "s"
+         },
+         {
+          "text": "t"
+         }
+        ]
+       },
+       {
+        "caption": "The best-ranked neighbours are lo + w (rule 2).",
+        "chips": [
+         {
+          "text": "lo",
+          "tone": "on"
+         },
+         {
+          "text": "w",
+          "tone": "on"
+         },
+         {
+          "text": "e"
+         },
+         {
+          "text": "s"
+         },
+         {
+          "text": "t"
+         }
+        ]
+       },
+       {
+        "caption": "Joined into one piece.",
+        "chips": [
+         {
+          "text": "low",
+          "tone": "on"
+         },
+         {
+          "text": "e"
+         },
+         {
+          "text": "s"
+         },
+         {
+          "text": "t"
+         }
+        ]
+       },
+       {
+        "caption": "The best-ranked neighbours are e + s (rule 3).",
+        "chips": [
+         {
+          "text": "low"
+         },
+         {
+          "text": "e",
+          "tone": "on"
+         },
+         {
+          "text": "s",
+          "tone": "on"
+         },
+         {
+          "text": "t"
+         }
+        ]
+       },
+       {
+        "caption": "Joined into one piece.",
+        "chips": [
+         {
+          "text": "low"
+         },
+         {
+          "text": "es",
+          "tone": "on"
+         },
+         {
+          "text": "t"
+         }
+        ]
+       },
+       {
+        "caption": "The best-ranked neighbours are es + t (rule 4).",
+        "chips": [
+         {
+          "text": "low"
+         },
+         {
+          "text": "es",
+          "tone": "on"
+         },
+         {
+          "text": "t",
+          "tone": "on"
+         }
+        ]
+       },
+       {
+        "caption": "Joined into one piece.",
+        "chips": [
+         {
+          "text": "low"
+         },
+         {
+          "text": "est",
+          "tone": "on"
+         }
+        ]
+       },
+       {
+        "caption": "No pair left to join. 2 tokens.",
+        "chips": [
+         {
+          "text": "low"
+         },
+         {
+          "text": "est"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "label": "lowest (5 rules)",
+      "frames": [
+       {
+        "caption": "Start from the smallest pieces. Guess how many will be left.",
+        "chips": [
+         {
+          "text": "l"
+         },
+         {
+          "text": "o"
+         },
+         {
+          "text": "w"
+         },
+         {
+          "text": "e"
+         },
+         {
+          "text": "s"
+         },
+         {
+          "text": "t"
+         }
+        ]
+       },
+       {
+        "caption": "The best-ranked neighbours are l + o (rule 1).",
+        "chips": [
+         {
+          "text": "l",
+          "tone": "on"
+         },
+         {
+          "text": "o",
+          "tone": "on"
+         },
+         {
+          "text": "w"
+         },
+         {
+          "text": "e"
+         },
+         {
+          "text": "s"
+         },
+         {
+          "text": "t"
+         }
+        ]
+       },
+       {
+        "caption": "Joined into one piece.",
+        "chips": [
+         {
+          "text": "lo",
+          "tone": "on"
+         },
+         {
+          "text": "w"
+         },
+         {
+          "text": "e"
+         },
+         {
+          "text": "s"
+         },
+         {
+          "text": "t"
+         }
+        ]
+       },
+       {
+        "caption": "The best-ranked neighbours are lo + w (rule 2).",
+        "chips": [
+         {
+          "text": "lo",
+          "tone": "on"
+         },
+         {
+          "text": "w",
+          "tone": "on"
+         },
+         {
+          "text": "e"
+         },
+         {
+          "text": "s"
+         },
+         {
+          "text": "t"
+         }
+        ]
+       },
+       {
+        "caption": "Joined into one piece.",
+        "chips": [
+         {
+          "text": "low",
+          "tone": "on"
+         },
+         {
+          "text": "e"
+         },
+         {
+          "text": "s"
+         },
+         {
+          "text": "t"
+         }
+        ]
+       },
+       {
+        "caption": "The best-ranked neighbours are e + s (rule 3).",
+        "chips": [
+         {
+          "text": "low"
+         },
+         {
+          "text": "e",
+          "tone": "on"
+         },
+         {
+          "text": "s",
+          "tone": "on"
+         },
+         {
+          "text": "t"
+         }
+        ]
+       },
+       {
+        "caption": "Joined into one piece.",
+        "chips": [
+         {
+          "text": "low"
+         },
+         {
+          "text": "es",
+          "tone": "on"
+         },
+         {
+          "text": "t"
+         }
+        ]
+       },
+       {
+        "caption": "The best-ranked neighbours are es + t (rule 4).",
+        "chips": [
+         {
+          "text": "low"
+         },
+         {
+          "text": "es",
+          "tone": "on"
+         },
+         {
+          "text": "t",
+          "tone": "on"
+         }
+        ]
+       },
+       {
+        "caption": "Joined into one piece.",
+        "chips": [
+         {
+          "text": "low"
+         },
+         {
+          "text": "est",
+          "tone": "on"
+         }
+        ]
+       },
+       {
+        "caption": "The best-ranked neighbours are low + est (rule 5).",
+        "chips": [
+         {
+          "text": "low",
+          "tone": "on"
+         },
+         {
+          "text": "est",
+          "tone": "on"
+         }
+        ]
+       },
+       {
+        "caption": "Joined into one piece.",
+        "chips": [
+         {
+          "text": "lowest",
+          "tone": "on"
+         }
+        ]
+       },
+       {
+        "caption": "No pair left to join. 1 token.",
+        "chips": [
+         {
+          "text": "lowest"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "label": "toe (t+o first)",
+      "frames": [
+       {
+        "caption": "Start from the smallest pieces. Guess how many will be left.",
+        "chips": [
+         {
+          "text": "t"
+         },
+         {
+          "text": "o"
+         },
+         {
+          "text": "e"
+         }
+        ]
+       },
+       {
+        "caption": "The best-ranked neighbours are t + o (rule 1).",
+        "chips": [
+         {
+          "text": "t",
+          "tone": "on"
+         },
+         {
+          "text": "o",
+          "tone": "on"
+         },
+         {
+          "text": "e"
+         }
+        ]
+       },
+       {
+        "caption": "Joined into one piece.",
+        "chips": [
+         {
+          "text": "to",
+          "tone": "on"
+         },
+         {
+          "text": "e"
+         }
+        ]
+       },
+       {
+        "caption": "No pair left to join. 2 tokens.",
+        "chips": [
+         {
+          "text": "to"
+         },
+         {
+          "text": "e"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "label": "toe (o+e first)",
+      "frames": [
+       {
+        "caption": "Start from the smallest pieces. Guess how many will be left.",
+        "chips": [
+         {
+          "text": "t"
+         },
+         {
+          "text": "o"
+         },
+         {
+          "text": "e"
+         }
+        ]
+       },
+       {
+        "caption": "The best-ranked neighbours are o + e (rule 1).",
+        "chips": [
+         {
+          "text": "t"
+         },
+         {
+          "text": "o",
+          "tone": "on"
+         },
+         {
+          "text": "e",
+          "tone": "on"
+         }
+        ]
+       },
+       {
+        "caption": "Joined into one piece.",
+        "chips": [
+         {
+          "text": "t"
+         },
+         {
+          "text": "oe",
+          "tone": "on"
+         }
+        ]
+       },
+       {
+        "caption": "No pair left to join. 2 tokens.",
+        "chips": [
+         {
+          "text": "t"
+         },
+         {
+          "text": "oe"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "practice": [
+    {
+     "title": "Check a real tokenizer",
+     "task": "Put one sentence in English and the same sentence in another language into an online tokenizer. Compare the token counts and explain the difference.",
+     "lookFor": "Counts depend on the vocabulary, which mirrors its corpus"
+    }
+   ],
+   "quiz": {
+    "question": "What happens to a word the model has never seen?",
+    "options": [
+     {
+      "text": "It is skipped",
+      "feedback": "Remember that a piece can be smaller than a word."
+     },
+     {
+      "text": "It is read as several smaller pieces",
+      "feedback": "Right. Known pieces can spell an unknown word."
+     },
+     {
+      "text": "It is added to the list first",
+      "feedback": "The list is fixed before training and doesn't grow in a chat."
+     }
+    ],
+    "answer": 1
+   }
+  },
+  {
+   "id": "vector",
+   "title": "Vector",
+   "col": 1,
+   "row": 0,
+   "headline": "Each piece has coordinates of meaning",
+   "body": "A computer can only calculate with numbers, and a token's number is just an ID. So every token gets a list of numbers, its vector. Tokens used in similar ways end up with nearby vectors through training.",
+   "summary": "The number fetches a vector. Words used alike sit close together.",
+   "lab": {
+    "type": "steps",
+    "intro": "The bars are made-up scores.",
+    "variants": [
+     {
+      "label": "cat",
+      "frames": [
+       {
+        "caption": "cat: [0.9, 0]",
+        "bars": [
+         {
+          "label": "animal",
+          "value": 0.9
+         },
+         {
+          "label": "drink",
+          "value": 0
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "label": "dog",
+      "frames": [
+       {
+        "caption": "dog: [0.8, 0.1]",
+        "bars": [
+         {
+          "label": "animal",
+          "value": 0.8
+         },
+         {
+          "label": "drink",
+          "value": 0.1
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "label": "coffee",
+      "frames": [
+       {
+        "caption": "coffee: [0, 0.9]",
+        "bars": [
+         {
+          "label": "animal",
+          "value": 0
+         },
+         {
+          "label": "drink",
+          "value": 0.9
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "practice": [
+    {
+     "title": "Guess a vector",
+     "task": "You don't know the word “puri”, but it keeps showing up in “a hot cup of __” and “she drank the __”. Which words would its vector sit near, and why?",
+     "lookFor": "Similar surroundings give nearby vectors"
+    }
+   ],
+   "quiz": {
+    "question": "Where would “tea” go?",
+    "options": [
+     {
+      "text": "Near “bus”, which also has three letters",
+      "feedback": "Coordinates carry use, not spelling."
+     },
+     {
+      "text": "Near “coffee”",
+      "feedback": "Right. Words from similar contexts end up close."
+     },
+     {
+      "text": "Anywhere",
+      "feedback": "Then distance would tell us nothing."
+     }
+    ],
+    "answer": 1
+   }
+  },
+  {
+   "id": "attention",
+   "title": "Attention",
+   "col": 2,
+   "row": 0,
+   "headline": "Context settles the meaning",
+   "body": "The token “bank” starts from the same vector in every sentence. Attention decides how much to look at each earlier token, and mixes what it finds into a vector that fits this sentence. A model that writes text can only look back, never ahead.",
+   "summary": "Looks at earlier words and shifts the vector. Later ones are masked.",
+   "lab": {
+    "type": "steps",
+    "intro": "How much does “bank” look at each earlier word? (made-up shares)",
+    "variants": [
+     {
+      "label": "…sat by the river bank",
+      "frames": [
+       {
+        "caption": "So it moves toward the edge of a river.",
+        "bars": [
+         {
+          "label": "river",
+          "value": 0.6
+         },
+         {
+          "label": "by",
+          "value": 0.25
+         },
+         {
+          "label": "sat",
+          "value": 0.15
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "label": "…took cash to the bank",
+      "frames": [
+       {
+        "caption": "So it moves toward a place for money.",
+        "bars": [
+         {
+          "label": "cash",
+          "value": 0.65
+         },
+         {
+          "label": "took",
+          "value": 0.25
+         },
+         {
+          "label": "the",
+          "value": 0.1
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "practice": [
+    {
+     "title": "Choose the clue",
+     "task": "Write two sentences where “light” means different things. Which earlier word should it look at most in each?",
+     "lookFor": "Finds the clue word and knows the model only looks back"
+    }
+   ],
+   "quiz": {
+    "question": "What would go wrong without attention?",
+    "options": [
+     {
+      "text": "“bank” could not be told apart by context",
+      "feedback": "Right. Tokens would have no way to share information."
+     },
+     {
+      "text": "Text could not be cut into tokens",
+      "feedback": "That is finished before attention starts."
+     },
+     {
+      "text": "Letters could not be shown on screen",
+      "feedback": "That has nothing to do with it."
+     }
+    ],
+    "answer": 0
+   }
+  },
+  {
+   "id": "score",
+   "title": "Score",
+   "col": 2,
+   "row": 2,
+   "headline": "Every candidate gets a score",
+   "body": "From the last vector, which now carries the context, the model scores every token that could come next. These scores are called logits. The better a token fits, the higher its score.",
+   "summary": "The last vector scores every token in the vocabulary.",
+   "lab": {
+    "type": "steps",
+    "intro": "Scores can be negative and need not add up to 100.",
+    "variants": [
+     {
+      "label": "Hungry cats …",
+      "frames": [
+       {
+        "caption": "The same candidates score differently after a different start.",
+        "chips": [
+         {
+          "text": "eat",
+          "sub": "3"
+         },
+         {
+          "text": "meow",
+          "sub": "2.5"
+         },
+         {
+          "text": "fly",
+          "sub": "-2"
+         },
+         {
+          "text": "rain",
+          "sub": "-3"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "label": "Dark clouds …",
+      "frames": [
+       {
+        "caption": "The same candidates score differently after a different start.",
+        "chips": [
+         {
+          "text": "eat",
+          "sub": "-2"
+         },
+         {
+          "text": "meow",
+          "sub": "-3"
+         },
+         {
+          "text": "fly",
+          "sub": "1"
+         },
+         {
+          "text": "rain",
+          "sub": "4"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "practice": [
+    {
+     "title": "Make a score table",
+     "task": "Score four candidates for “It was raining, so I took my __”. Then change raining to snowing. What moves?",
+     "lookFor": "Every candidate is scored, by context"
+    }
+   ],
+   "quiz": {
+    "question": "What does the model produce at this step?",
+    "options": [
+     {
+      "text": "The one right word",
+      "feedback": "Nothing is chosen yet."
+     },
+     {
+      "text": "A score for every candidate",
+      "feedback": "Right. Choosing comes later."
+     },
+     {
+      "text": "A finished sentence",
+      "feedback": "Sentences come one token at a time."
+     }
+    ],
+    "answer": 1
+   }
+  },
+  {
+   "id": "temp",
+   "title": "Temperature",
+   "col": 1,
+   "row": 2,
+   "headline": "Play safe or take chances",
+   "body": "Before the scores become probabilities, they are divided by the temperature. A low temperature widens the gaps between scores; a high one narrows them. The order never changes.",
+   "summary": "Divides the scores. Same order, different gaps.",
+   "lab": {
+    "type": "softmax",
+    "intro": "Press play: the temperature drops, then rises. Watch the order and the gaps.",
+    "variants": [
+     {
+      "label": "2 + 3 = ?",
+      "candidates": [
+       {
+        "label": "5",
+        "score": 6
+       },
+       {
+        "label": "6",
+        "score": 3
+       },
+       {
+        "label": "banana",
+        "score": 0
+       }
+      ]
+     },
+     {
+      "label": "Birthday wish",
+      "candidates": [
+       {
+        "label": "Happy",
+        "score": 5
+       },
+       {
+        "label": "Cheers",
+        "score": 4
+       },
+       {
+        "label": "Boom",
+        "score": 2
+       }
+      ]
+     }
+    ]
+   },
+   "practice": [
+    {
+     "title": "Decide the setting",
+     "task": "(1) A support bot that states your refund policy. (2) A tool that suggests product names. Which temperature for each? What would a low temperature still not fix?",
+     "lookFor": "Reasons for low and high; low doesn't guarantee truth"
+    }
+   ],
+   "quiz": {
+    "question": "Why does a high temperature give more varied answers?",
+    "options": [
+     {
+      "text": "The model learns something new",
+      "feedback": "Scores and model are the same. Only the divisor changed."
+     },
+     {
+      "text": "Lower-scored candidates get a bigger share",
+      "feedback": "Right. Odd words become likelier too."
+     },
+     {
+      "text": "The ranking flips",
+      "feedback": "Move the slider all the way and check the order."
+     }
+    ],
+    "answer": 1
+   }
+  },
+  {
+   "id": "prob",
+   "title": "Probability",
+   "col": 2,
+   "row": 3,
+   "headline": "Scores become shares of 100%",
+   "body": "A score alone doesn't say how often to pick a word. Softmax turns every score into a positive number and divides them so that they add up to 100%.",
+   "summary": "Softmax makes shares that add up to 100%.",
+   "lab": {
+    "type": "softmax",
+    "intro": "Compare two cases where only the score of “eat” differs.",
+    "variants": [
+     {
+      "label": "eat scores 3",
+      "candidates": [
+       {
+        "label": "eat",
+        "score": 3
+       },
+       {
+        "label": "meow",
+        "score": 2
+       },
+       {
+        "label": "nap",
+        "score": 1
+       },
+       {
+        "label": "fly",
+        "score": -1
+       }
+      ]
+     },
+     {
+      "label": "eat scores 5",
+      "candidates": [
+       {
+        "label": "eat",
+        "score": 5
+       },
+       {
+        "label": "meow",
+        "score": 2
+       },
+       {
+        "label": "nap",
+        "score": 1
+       },
+       {
+        "label": "fly",
+        "score": -1
+       }
+      ]
+     }
+    ]
+   },
+   "practice": [
+    {
+     "title": "Predict it",
+     "task": "If one candidate's score rises, what happens to the others' probabilities? And if you add 10 to every score?",
+     "lookFor": "Shares of 100%; only differences matter"
+    }
+   ],
+   "quiz": {
+    "question": "Only “eat” gets a higher score. What happens to “meow”?",
+    "options": [
+     {
+      "text": "It stays the same",
+      "feedback": "Its score does, but the shares must add up to 100%."
+     },
+     {
+      "text": "It goes down",
+      "feedback": "Right. A bigger share for one leaves less for the rest."
+     },
+     {
+      "text": "It goes up too",
+      "feedback": "Compare the two cases above."
+     }
+    ],
+    "answer": 1
+   }
+  },
+  {
+   "id": "sample",
+   "title": "Sampling",
+   "col": 1,
+   "row": 3,
+   "headline": "One token is drawn",
+   "body": "Now one token is drawn according to the probabilities. The favourite wins often, but not always.",
+   "summary": "Draws by probability. top-k and top-p limit who takes part.",
+   "lab": {
+    "type": "steps",
+    "intro": "An example of drawing from eat 66%, meow 24%, nap 9%, fly 1%.",
+    "variants": [
+     {
+      "label": "One at a time",
+      "frames": [
+       {
+        "caption": "Draw 1: eat",
+        "chips": [
+         {
+          "text": "eat",
+          "tone": "on"
+         }
+        ]
+       },
+       {
+        "caption": "Draw 2: eat",
+        "chips": [
+         {
+          "text": "eat"
+         },
+         {
+          "text": "eat",
+          "tone": "on"
+         }
+        ]
+       },
+       {
+        "caption": "Draw 3: meow",
+        "chips": [
+         {
+          "text": "eat"
+         },
+         {
+          "text": "eat"
+         },
+         {
+          "text": "meow",
+          "tone": "on"
+         }
+        ]
+       },
+       {
+        "caption": "Draw 4: eat",
+        "chips": [
+         {
+          "text": "eat"
+         },
+         {
+          "text": "eat"
+         },
+         {
+          "text": "meow"
+         },
+         {
+          "text": "eat",
+          "tone": "on"
+         }
+        ]
+       },
+       {
+        "caption": "Draw 5: nap",
+        "chips": [
+         {
+          "text": "eat"
+         },
+         {
+          "text": "eat"
+         },
+         {
+          "text": "meow"
+         },
+         {
+          "text": "eat"
+         },
+         {
+          "text": "nap",
+          "tone": "on"
+         }
+        ]
+       },
+       {
+        "caption": "Draw 6: meow",
+        "chips": [
+         {
+          "text": "eat"
+         },
+         {
+          "text": "eat"
+         },
+         {
+          "text": "meow"
+         },
+         {
+          "text": "eat"
+         },
+         {
+          "text": "nap"
+         },
+         {
+          "text": "meow",
+          "tone": "on"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "practice": [
+    {
+     "title": "Diagnose it",
+     "task": "A chatbot sometimes throws in a word that makes no sense. Explain why, and name two settings to change with a side effect of each.",
+     "lookFor": "Unlikely tokens can be drawn; temperature differs from top-k/top-p"
+    }
+   ],
+   "quiz": {
+    "question": "Why can the same question get different answers?",
+    "options": [
+     {
+      "text": "The question is read differently each time",
+      "feedback": "The same input gives practically the same probabilities."
+     },
+     {
+      "text": "A different token can be drawn from the same probabilities",
+      "feedback": "Right. One different draw changes everything after it."
+     },
+     {
+      "text": "The model retrains for every answer",
+      "feedback": "It doesn't learn while answering."
+     }
+    ],
+    "answer": 1
+   }
+  },
+  {
+   "id": "loop",
+   "title": "Loop",
+   "col": 0,
+   "row": 3,
+   "headline": "Add it and go around again",
+   "body": "The drawn token is added to the end of the text, and the longer text goes through everything again. A long answer is hundreds of these rounds.",
+   "summary": "Adds the token and repeats until an end token is drawn.",
+   "lab": {
+    "type": "steps",
+    "variants": [
+     {
+      "label": "Writing on",
+      "frames": [
+       {
+        "caption": "Start",
+        "chips": [
+         {
+          "text": "Hungry",
+          "tone": "on"
+         }
+        ]
+       },
+       {
+        "caption": "“cats” was drawn and added. All of this is the next input.",
+        "chips": [
+         {
+          "text": "Hungry"
+         },
+         {
+          "text": "cats",
+          "tone": "on"
+         }
+        ]
+       },
+       {
+        "caption": "“meow” was drawn and added. All of this is the next input.",
+        "chips": [
+         {
+          "text": "Hungry"
+         },
+         {
+          "text": "cats"
+         },
+         {
+          "text": "meow",
+          "tone": "on"
+         }
+        ]
+       },
+       {
+        "caption": "“at” was drawn and added. All of this is the next input.",
+        "chips": [
+         {
+          "text": "Hungry"
+         },
+         {
+          "text": "cats"
+         },
+         {
+          "text": "meow"
+         },
+         {
+          "text": "at",
+          "tone": "on"
+         }
+        ]
+       },
+       {
+        "caption": "“the” was drawn and added. All of this is the next input.",
+        "chips": [
+         {
+          "text": "Hungry"
+         },
+         {
+          "text": "cats"
+         },
+         {
+          "text": "meow"
+         },
+         {
+          "text": "at"
+         },
+         {
+          "text": "the",
+          "tone": "on"
+         }
+        ]
+       },
+       {
+        "caption": "“door” was drawn and added. All of this is the next input.",
+        "chips": [
+         {
+          "text": "Hungry"
+         },
+         {
+          "text": "cats"
+         },
+         {
+          "text": "meow"
+         },
+         {
+          "text": "at"
+         },
+         {
+          "text": "the"
+         },
+         {
+          "text": "door",
+          "tone": "on"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "practice": [
+    {
+     "title": "Try it",
+     "task": "Write a sentence with a friend or an AI, one word each in turn. Slip in a strange word. What happens after it, and how is that like a model?",
+     "lookFor": "What was drawn becomes the next input"
+    }
+   ],
+   "quiz": {
+    "question": "A wrong word is drawn early. What then?",
+    "options": [
+     {
+      "text": "It becomes input and affects the rest",
+      "feedback": "Right. That is one reason answers can go wrong so smoothly."
+     },
+     {
+      "text": "Only that word is wrong",
+      "feedback": "Think of where the drawn word goes."
+     },
+     {
+      "text": "It is erased",
+      "feedback": "No step takes back a drawn token."
+     }
+    ],
+    "answer": 0
+   }
+  }
+ ],
+ "edges": [
+  {
+   "from": "vocab",
+   "to": "token",
+   "question": "Why must the vocabulary exist before text can be cut?",
+   "answer": "Where to cut depends on which pieces have a number."
+  },
+  {
+   "from": "token",
+   "to": "vector",
+   "question": "Text is in pieces now. Why do they need vectors?",
+   "answer": "A piece's number is only an ID. Vectors make similarity something you can calculate."
+  },
+  {
+   "from": "vector",
+   "to": "attention",
+   "question": "Vectors carry meaning already. Why attention?",
+   "answer": "Each word starts from one fixed vector. Attention makes it fit this sentence."
+  },
+  {
+   "from": "attention",
+   "to": "score",
+   "question": "How does understood context lead to scores?",
+   "answer": "The last vector holds the clue to what comes next, and is compared with every candidate."
+  },
+  {
+   "from": "score",
+   "to": "prob",
+   "question": "Why not just take the highest score?",
+   "answer": "You can. But to draw several candidates in fair proportion, you need shares that add up to 100%."
+  },
+  {
+   "from": "temp",
+   "to": "prob",
+   "question": "Why does temperature act before the probabilities?",
+   "answer": "Changing the gaps between scores changes how softmax splits the shares."
+  },
+  {
+   "from": "prob",
+   "to": "sample",
+   "question": "We have probabilities. Why draw?",
+   "answer": "They only list what is possible. Writing needs one actual choice."
+  },
+  {
+   "from": "sample",
+   "to": "loop",
+   "question": "One token is drawn. Why isn't it over?",
+   "answer": "One round gives one token. A sentence needs many."
+  },
+  {
+   "from": "loop",
+   "to": "token",
+   "question": "Why does the arrow return to the start?",
+   "answer": "The drawn token is part of the next input. The model reads what it just wrote."
+  }
+ ]
+}

@@ -25,10 +25,10 @@ exact gap, and grows the map.
 ## Use
 
 Install: `pi-roam plugin install https://github.com/tmdgusya/Understanding` (Pi Roam 1.10 or newer). Then tell your agent in a session:
-"Make me an understanding map about how interest rates move house prices." `examples/next-token.json` is a full
-example (in Korean): how a language model picks the next word.
+"Make me an understanding map about how interest rates move house prices." `examples/next-token.en.json`
+(English) and `examples/next-token.json` (Korean) are a full example: how a language model picks the next word.
 
-The interface is Korean for now.
+The page is in Korean for a map written in Korean, and in English for any other.
 
 ## Develop
 
