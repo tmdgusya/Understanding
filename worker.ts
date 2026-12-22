@@ -35,6 +35,7 @@ Writing the map
 - Nodes are atomic concepts: one idea each, listed in the order to learn them. 5 to 12 is a good start; add more when a gap shows.
 - Every edge is a "why" question linking two concepts ("Why isn't a score enough?") with its answer. Understanding lives in the links.
 - Layout: col 0..2, row 0..11, one node per cell. Let the main path snake: left to right, down, right to left.
+- title: the concept's name, not a sentence: 1 to 3 words, at most about 10 Korean letters. The sentence is the headline.
 - headline: the idea in one sentence. body: short, in the learner's language. Never use a term before you have explained it; give one concrete example with numbers.
 - quiz: ask the learner to predict or apply, not to recall. Each wrong option's feedback names the misunderstanding.
 - lab: where watching or changing something explains it better than text. "steps": frames with a caption and chips/bars, one variant per case to compare. "softmax": scored candidates under a temperature slider.
@@ -43,6 +44,7 @@ Writing the map
 
 The whole process as a factory (the pipeline tool, or make's \`pipeline\`)
 - When the topic is a procedure (a request, brewing, a compiler, a law), give it a pipeline: 3 to 8 stations in order, each with the \`node\` it shows. The learner watches one thing travel through all of it, and each machine shows their progress.
+- Keep every text on the belt and the machines to a word or two; too long is refused with the limit.
 - Follow one concrete input all the way. caption: what happens here, in one sentence. loop: only if the result really goes back in.
 - \`press\` is the machine for any step: \`output\` is what the input became (leave it out if it passes unchanged). cut (pieces), lookup (cards), mix (cards, after), score (candidates), temperature and wheel fit language models and choices by chance.
 

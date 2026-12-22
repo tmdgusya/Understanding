@@ -18,7 +18,7 @@ position:relative;height:100%;width:100%;overflow:auto;container-type:inline-siz
 & .um-tick{fill:none;stroke:var(--ink);stroke-width:2.6;opacity:0}
 & .um-hl{fill:var(--marker);opacity:0;transform-box:fill-box;transform-origin:left center}
 & .um-node text{fill:var(--ink);text-anchor:middle}
-& .um-node .um-name{font-size:14px;font-weight:700}
+& .um-node .um-name{font-weight:700;paint-order:stroke;stroke:none}
 & .um-node .um-no{fill:var(--mute);font-size:11px}
 & .um-line{fill:none;stroke:var(--line);stroke-width:2;stroke-dasharray:5 7}
 & .um-edge circle{fill:var(--bg);stroke:none}
@@ -102,7 +102,7 @@ position:relative;height:100%;width:100%;overflow:auto;container-type:inline-siz
 & .uf-sketch{opacity:.62}
 & .um-card{width:min(420px,100%);background:var(--bg);border:2px solid var(--ink);border-radius:var(--sheet);padding:20px;text-align:center}
 & h1,& h2,& h3,& .um-node .um-name,& .um-detail > .um-now + .um-mute,& .um-task > b,& .um-card > b{font-family:"Um Hand",system-ui,sans-serif;font-weight:700}
-& h1{font-size:28px}& h2{font-size:26px}& h3{font-size:21px}& .um-node .um-name{font-size:19px}
+& h1{font-size:28px}& h2{font-size:26px}& h3{font-size:21px}
 & .um-detail > .um-now + .um-mute{font-size:17px}& .um-task > b,& .um-card > b{font-size:20px}
 & .um-card h2{margin-inline:auto}& .um-card svg{max-height:60vh;margin:8px 0}
 }

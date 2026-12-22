@@ -3,23 +3,24 @@
 import type { MapData, MapEdge, MapNode, MapSpec, Pipeline } from "./contract.ts";
 import { factory } from "./factory.ts";
 import { hand } from "./font.ts";
+import { layout } from "./layout.ts";
 import { css } from "./style.ts";
 import { en } from "./words.ts";
 
-let lettered = false;
+let lettered: Promise<unknown> | undefined;
 /** Adds the handwriting face once per page. Without it the headings keep the page's face. */
 function letter() {
-	if (lettered) return;
-	lettered = true;
+	if (lettered) return lettered;
 	const face = new FontFace(
 		"Um Hand",
 		Uint8Array.from(atob(hand), (c) => c.charCodeAt(0)),
 		{ weight: "700" },
 	);
 	document.fonts.add(face);
-	face.load().catch(() => {
-		lettered = false;
+	lettered = face.load().catch(() => {
+		lettered = undefined;
 	});
+	return lettered;
 }
 
 export type Io = {
@@ -66,7 +67,13 @@ const bars = (items: { label: string; value: number }[]) =>
 let uid = 0;
 
 export function mount(host: HTMLElement, io: Io): Engine {
-	letter();
+	let alive = true;
+	// titles are laid out by their width: again once the handwriting is here
+	void letter().then(() => {
+		if (!alive || drawn === "") return;
+		drawMap();
+		paint();
+	});
 	const sheet = new CSSStyleSheet();
 	sheet.replaceSync(css);
 	document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
@@ -101,6 +108,8 @@ export function mount(host: HTMLElement, io: Io): Engine {
 		timers.add(t);
 	};
 	const marksOf = new Map<string, SVGElement>();
+	/** A link's line, drawn apart from its "?". */
+	const linesOf = new Map<string, SVGElement>();
 
 	const heading = el("h1");
 	const progress = el("div", { class: "um-mute" });
@@ -323,21 +332,10 @@ export function mount(host: HTMLElement, io: Io): Engine {
 	const parts = new Map<string, Parts>();
 	let picture = svg("svg");
 
-	const curve = (a: { x: number; y: number }, b: { x: number; y: number }) => {
-		const dx = b.x - a.x;
-		const dy = b.y - a.y;
-		const length = Math.hypot(dx, dy) || 1;
-		const steep = Math.abs(dy) > Math.abs(dx) * 0.6;
-		// a concept's name sits under its circle: a line leaving downward starts below it
-		const from = dy > 0 && steep ? 50 : 27;
-		const to = dy < 0 && steep ? 52 : 29;
-		const p = { x: a.x + (dx / length) * from, y: a.y + (dy / length) * from };
-		const q = { x: b.x - (dx / length) * to, y: b.y - (dy / length) * to };
-		const c = { x: (p.x + q.x) / 2 + dy * 0.1, y: (p.y + q.y) / 2 - dx * 0.1 };
-		return {
-			d: `M${p.x} ${p.y}Q${c.x} ${c.y} ${q.x} ${q.y}`,
-			mid: { x: (p.x + 2 * c.x + q.x) / 4, y: (p.y + 2 * c.y + q.y) / 4 },
-		};
+	const pen = document.createElement("canvas").getContext("2d")!;
+	const measure = (text: string, size: number) => {
+		pen.font = `700 ${size}px "Um Hand", system-ui, sans-serif`;
+		return pen.measureText(text).width * 1.02;
 	};
 
 	/** The quest mark: a highlighted "!" that waits where Pi thinks they are stuck. */
@@ -352,14 +350,14 @@ export function mount(host: HTMLElement, io: Io): Engine {
 
 	function drawMap() {
 		marksOf.clear();
+		linesOf.clear();
 		parts.clear();
-		const rows = Math.max(0, ...spec.nodes.map((n) => n.row));
-		// a little off the grid, the same way every time, as a hand would draw it
-		const at = (n: MapNode) => {
-			const seed = [...n.id].reduce((sum, c) => sum * 31 + c.charCodeAt(0), 7) % 997;
-			return { x: 65 + n.col * 125 + (seed % 13) - 6, y: 40 + n.row * 108 + (seed % 9) - 4 };
-		};
-		picture = svg("svg", { viewBox: `0 0 380 ${108 + rows * 108}`, role: "group", "aria-label": t("개념 지도") });
+		const plan = layout(spec, measure);
+		picture = svg("svg", {
+			viewBox: `0 0 ${plan.width} ${plan.height}`,
+			role: "group",
+			"aria-label": t("개념 지도"),
+		});
 		const arrow = `um-arrow-${uid}`;
 		picture.append(
 			svg(
@@ -393,27 +391,41 @@ export function mount(host: HTMLElement, io: Io): Engine {
 			marksOf.set(id, g);
 			picture.append(g);
 		};
+		// every line first, so none runs over a "?"
 		for (const e of spec.edges) {
-			const { d, mid } = curve(at(node(e.from)!), at(node(e.to)!));
-			const line = svg("path", { class: "um-line", d, "marker-end": `url(#${arrow})` });
+			const id = edgeId(e);
+			const line = svg("path", { class: "um-line", d: plan.edges.get(id)!.d, "marker-end": `url(#${arrow})` });
+			const g = svg("g", { class: "um-edge" }, line);
+			g.addEventListener("click", () => open(id));
+			linesOf.set(id, g);
+			picture.append(g);
+			parts.set(id, { line });
+		}
+		for (const e of spec.edges) {
+			const { mid } = plan.edges.get(edgeId(e))!;
 			press(
 				svg(
 					"g",
 					{ class: "um-edge", tabindex: 0, role: "button", "aria-label": t("연결: {}", name(edgeId(e))) },
-					line,
 					svg("circle", { cx: mid.x, cy: mid.y, r: 10 }),
 					svg("text", { x: mid.x, y: mid.y + 4.5 }, "?"),
 					bang(mid.x, mid.y),
 				),
 				edgeId(e),
 			);
-			parts.set(edgeId(e), { line });
 		}
 		spec.nodes.forEach((n, i) => {
-			const { x, y } = at(n);
+			const { x, y, size, lines, label } = plan.nodes.get(n.id)!;
 			const hl = svg("path", {
 				class: "um-hl",
-				d: `M${x - 44} ${y + 27}Q${x} ${y + 21} ${x + 45} ${y + 25}L${x + 43} ${y + 42}Q${x} ${y + 39} ${x - 43} ${y + 45}Z`,
+				d: lines
+					.map((l) => {
+						const w = Math.max(l.w, 40) / 2 + 5;
+						const top = l.y - size * 0.72;
+						const foot = l.y + size * 0.24;
+						return `M${x - w} ${top + 2}Q${x} ${top - 3} ${x + w + 1} ${top}L${x + w - 1} ${foot}Q${x} ${foot - 2} ${x - w + 1} ${foot + 3}Z`;
+					})
+					.join(""),
 			});
 			const ring = svg("path", {
 				class: "um-ring",
@@ -424,12 +436,22 @@ export function mount(host: HTMLElement, io: Io): Engine {
 				svg(
 					"g",
 					{ class: "um-node", tabindex: 0, role: "button", "aria-label": t("개념: {}", n.title) },
-					svg("rect", { class: "um-hit", x: x - 46, y: y - 24, width: 92, height: 72 }),
+					svg("rect", {
+						class: "um-hit",
+						x: Math.min(x - 40, label.x),
+						y: y - 26,
+						width: Math.max(84, label.w),
+						height: label.y + label.h - y + 26,
+					}),
 					hl,
 					ring,
 					tick,
 					svg("text", { class: "um-no", x: x - 29, y: y - 13 }, String(i + 1)),
-					svg("text", { class: "um-name", x, y: y + 38 }, n.title),
+					...lines.map((l) => {
+						const line = svg("text", { class: "um-name", x, y: l.y }, l.text);
+						line.style.fontSize = `${size}px`;
+						return line;
+					}),
 					bang(x + 27, y - 21),
 				),
 				n.id,
@@ -1021,12 +1043,15 @@ export function mount(host: HTMLElement, io: Io): Engine {
 
 	function paint() {
 		const all = [...spec.nodes.map((n) => n.id), ...spec.edges.map(edgeId)];
-		for (const [id, g] of marksOf) {
-			g.classList.toggle("um-done", done(id));
-			g.classList.toggle("um-tried", !verdict(id) && tried(id));
-			g.classList.toggle("um-gap", verdict(id)?.level === "gap");
-			g.classList.toggle("um-sel", id === sel || id === cursor);
-			if (edge(id)) g.querySelector("text")!.textContent = done(id) ? "✓" : verdict(id)?.level === "gap" ? "" : "?";
+		for (const [id, mark] of marksOf) {
+			for (const g of [mark, linesOf.get(id)]) {
+				g?.classList.toggle("um-done", done(id));
+				g?.classList.toggle("um-tried", !verdict(id) && tried(id));
+				g?.classList.toggle("um-gap", verdict(id)?.level === "gap");
+				g?.classList.toggle("um-sel", id === sel || id === cursor);
+			}
+			if (edge(id))
+				mark.querySelector("text")!.textContent = done(id) ? "✓" : verdict(id)?.level === "gap" ? "" : "?";
 		}
 		progress.textContent = t(
 			"확인받은 개념 {}/{}, 연결 {}/{}",
@@ -1301,6 +1326,7 @@ export function mount(host: HTMLElement, io: Io): Engine {
 			}
 		},
 		destroy() {
+			alive = false;
 			stop();
 			closeFactory?.();
 			document.removeEventListener("selectionchange", onSelection);

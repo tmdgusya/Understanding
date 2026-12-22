@@ -37,7 +37,23 @@ export function checkPipeline(pipeline: Pipeline): Pipeline {
 		throw invalid("args", `understanding-map: pipeline: ${why}`, { message: messages.message("badSpec") });
 	};
 	let scored = false;
+	// What rides or stands side by side shares one machine's width: too long would be drawn too small to read.
+	const units = (text: string) => [...text].reduce((n, c) => n + (c.charCodeAt(0) > 0x2e80 ? 2 : 1), 0);
+	const short = (what: string, texts: string[], room: number, most: number) => {
+		const limit = Math.min(most, Math.floor(room / texts.length));
+		if (texts.length === 0) return;
+		for (const text of texts)
+			if (units(text) > limit)
+				fail(
+					`${what} "${text}" is too long beside ${texts.length - 1} others: at most ${limit} letters (${Math.floor(limit / 2)} Korean)`,
+				);
+	};
 	for (const s of pipeline.stations) {
+		short("title", [s.title], 24, 24);
+		short("piece", s.pieces?.map((p) => p.text) ?? [], 28, 20);
+		short("card", [...(s.cards ?? [])], 26, 10);
+		if (s.after) short("after", [s.after], 10, 10);
+		short("candidate", s.candidates?.map((c) => c.label) ?? [], 32, 10);
 		if (s.machine === "cut" && !s.pieces) fail("a cut needs pieces");
 		if ((s.machine === "lookup" || s.machine === "mix") && !s.cards) fail(`a ${s.machine} needs cards`);
 		if (s.machine === "score") {

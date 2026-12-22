@@ -97,17 +97,17 @@ export function factory(
 
 	// ── what rides on it ──
 	const layer = G(svg);
-	const make = (text: string, tag?: string, fill = "#fbfaf6"): Item => {
+	const make = (text: string, tag?: string, fill = "#fbfaf6", most = 230): Item => {
 		const g = G(layer);
-		const w = Math.min(230, wide(text, 22) + 26);
+		const w = Math.min(most, wide(text, 22) + 26);
 		const box = rect(g, -w / 2, -19, w, 38, 7, `fill:${fill}`);
 		const label = txt(g, 0, 1, text, 22, w - 14);
 		if (!tag) return { g, label, box, w };
 		const low = G(g);
-		const tw = Math.max(32, wide(tag, 16) + 12);
+		const tw = Math.min(w, Math.max(32, wide(tag, 16) + 12));
 		path(low, "M0 19v7", "uf-line");
 		rect(low, -tw / 2, 26, tw, 22, 4, "fill:#fff3a6");
-		txt(low, 0, 38, tag, 16);
+		txt(low, 0, 38, tag, 16, tw - 8);
 		return { g, label, box, tag: low, w };
 	};
 	let heat = 1;
@@ -152,9 +152,9 @@ export function factory(
 		});
 		const cards = (s.cards ?? []).map((c) => {
 			const e = G(g);
-			const w = Math.max(56, wide(c, 17) + 14);
+			const w = Math.min(240 / s.cards!.length - 4, Math.max(56, wide(c, 17) + 14));
 			rect(e, -w / 2, -15, w, 30, 5, "fill:#fff3a6");
-			txt(e, 0, 0, c, 17);
+			txt(e, 0, 0, c, 17, w - 8);
 			return { e, w };
 		});
 		const n = cards.length;
@@ -166,7 +166,13 @@ export function factory(
 				const q = ease(span(k, 0.25 + j * 0.1, 0.75 + j * 0.1));
 				const [x, y] = spots[j] ?? [0, -54];
 				op(e, phase === 0 && k > 0.2 ? 1 : 0);
-				move(e, lerp(x + 29, (j - (n - 1) / 2) * 78, q), lerp(y + 16, 16, q), (j % 2 ? 5 : -5) * q, 0.4 + 0.6 * q);
+				move(
+					e,
+					lerp(x + 29, (j - (n - 1) / 2) * Math.min(78, 240 / n), q),
+					lerp(y + 16, 16, q),
+					(j % 2 ? 5 : -5) * q,
+					0.4 + 0.6 * q,
+				);
 			});
 		};
 	};
@@ -175,7 +181,8 @@ export function factory(
 		circ(g, -52, -96, 11);
 		circ(g, 52, -96, 11);
 		const cards = s.cards ?? [];
-		const x = (i: number) => (cards.length < 2 ? 0 : -48 + (96 * i) / (cards.length - 1));
+		const reach = cards.length > 2 ? 66 : 48;
+		const x = (i: number) => (cards.length < 2 ? 0 : -reach + (2 * reach * i) / (cards.length - 1));
 		const thread = path(
 			g,
 			`M${x(0)} 8C-40 -110 40 -110 ${x(cards.length - 1)} 8`,
@@ -186,7 +193,10 @@ export function factory(
 		const bead = circ(g, 0, 0, 8, "fill:#e4572e");
 		const drawn = cards.map((c) => {
 			const e = G(g);
-			const w = Math.min(64, Math.max(44, wide(c, 17) + 12));
+			const w = Math.min(
+				cards.length > 2 ? (2 * reach) / (cards.length - 1) - 3 : 90,
+				Math.max(40, wide(c, 17) + 12),
+			);
 			rect(e, -w / 2, -15, w, 30, 5, "fill:#fff3a6");
 			return { e, label: txt(e, 0, 0, c, 17, w - 8) };
 		});
@@ -239,7 +249,7 @@ export function factory(
 		path(g, "M-40 20H92", "uf-line");
 		txt(g, 26, 38, t("점수 간격"), 16);
 		const balls = scored.map((_, i) => circ(g, 0, 8 - i * 3, 11, `fill:${COLORS[i % 6]}`));
-		const label = txt(g, 26, -72, "", 24);
+		const label = txt(g, 26, -72, "", 22);
 		return (k, phase) => {
 			const h = (heat - 0.2) / 2.8;
 			fill.setAttribute("y", String(-12 - h * 78));
@@ -272,7 +282,7 @@ export function factory(
 					const [x2, y2] = pt(a + v);
 					path(disc, `M0 0L${x1} ${y1}A${r} ${r} 0 ${v > 0.5 ? 1 : 0} 1 ${x2} ${y2}Z`, "uf-ink", css);
 				}
-				if (v > 0.07) {
+				if (v > 0.11) {
 					const [x, y] = pt(a + v / 2, 44);
 					txt(disc, x, y - 8, scored[i]!.label, 17, 56);
 					txt(disc, x, y + 9, `${Math.round(v * 100)}%`, 15);
@@ -381,7 +391,7 @@ export function factory(
 		if (part.loc < part.from) part.loc += total;
 		if (s.machine === "cut" && s.pieces) {
 			tags = s.pieces.map((p) => p.tag ?? "");
-			part.next = s.pieces.map((p) => make(p.text, p.tag));
+			part.next = s.pieces.map((p) => make(p.text, p.tag, undefined, 250 / s.pieces!.length - 8));
 		} else if (s.machine === "press" && s.output) part.next = [make(s.output)];
 		else if (s.machine === "wheel") {
 			part.next = [make(scored[0]!.label, undefined, COLORS[0])];
@@ -422,7 +432,13 @@ export function factory(
 		if (i < 1) return { x: 60, y: 172 };
 		if (i > stations.length) return home ? { x: 318, y: 182 } : stand(stations.length);
 		const wider = ["mix", "score"].includes(stations[i - 1]!.machine) ? -126 : -104;
-		return { x: at[i - 1]!.x + wider, y: at[i - 1]!.y + 22 };
+		const ride = Math.max(
+			...[parts[i]!.set, parts[i]!.next ?? []].map((row) => row.reduce((w, item) => w + item.w + 8, 0)),
+		);
+		return {
+			x: at[i - 1]!.x + Math.min(wider, stations[i - 1]!.machine === "score" ? 0 : -ride / 2 - 18),
+			y: at[i - 1]!.y + 22,
+		};
 	};
 
 	const begins = parts.map((_, i) => parts.slice(0, i).reduce((a, p) => a + p.last, 0));
