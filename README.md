@@ -20,19 +20,22 @@ exact gap, and grows the map.
 - **Comments** on any highlighted sentence, answered in place.
 - **Recap** with the text hidden, to recall it.
 - **A notebook page** that inks itself as you prove things, can redraw itself, and makes a share card.
+- **Watch it run**: a process as a small hand-drawn factory. One thing rides the belt from start to end; each machine
+  shows your progress and opens its concept. Play, step, change the speed, turn the temperature, draw again.
 - **Dig deeper**, which adds linked concepts.
 
 ## Use
 
 Install: `pi-roam plugin install https://github.com/tmdgusya/Understanding` (Pi Roam 1.10 or newer). Then tell your agent in a session:
 "Make me an understanding map about how interest rates move house prices." `examples/next-token.en.json`
-(English) and `examples/next-token.json` (Korean) are a full example: how a language model picks the next word.
+(English) and `examples/next-token.json` (Korean) are a full example: how a language model picks the next word
+(`*.pipeline.json` beside them are their factories).
 
 The page is in Korean for a map written in Korean, and in English for any other.
 
 ## Develop
 
-Edit, then **Apply** on the Plugins page. `contract.ts` is the data, `engine.ts` the page, `worker.ts` the agent's
+Edit, then **Apply** on the Plugins page. `contract.ts` is the data, `engine.ts` the page, `factory.ts` the factory, `worker.ts` the agent's
 tools and how it teaches.
 
 ## License

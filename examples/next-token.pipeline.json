@@ -1,0 +1,77 @@
+{
+ "title": "다음 단어 공장",
+ "input": "배가 고파서",
+ "intro": "“배가 고파서” 다음에 올 말을 만들어 볼게요. 숫자는 만든 예시예요.",
+ "stations": [
+  {
+   "machine": "cut",
+   "node": "token",
+   "title": "자르기",
+   "caption": "어휘집에 있는 조각으로 자르고 번호표를 붙여요. (쉽게 두 조각으로 그렸어요)",
+   "pieces": [
+    {
+     "text": "배가",
+     "tag": "77"
+    },
+    {
+     "text": "고파서",
+     "tag": "305"
+    }
+   ]
+  },
+  {
+   "machine": "lookup",
+   "node": "vector",
+   "title": "서랍장",
+   "caption": "번호에는 뜻이 없어요. 번호에 해당하는 숫자 묶음(벡터)을 꺼내요.",
+   "cards": [
+    "0.5 0.5",
+    "0.2 0.9"
+   ]
+  },
+  {
+   "machine": "mix",
+   "node": "attention",
+   "title": "문맥 섞기",
+   "caption": "‘고파서’가 앞의 ‘배가’를 참고해서, ‘고파서’의 벡터가 문맥을 담아요.",
+   "cards": [
+    "0.5 0.5",
+    "0.2 0.9"
+   ],
+   "after": "0.6 0.8"
+  },
+  {
+   "machine": "score",
+   "node": "score",
+   "title": "채점",
+   "caption": "문맥이 담긴 마지막 벡터로 모든 후보에 점수를 매겨요.",
+   "candidates": [
+    {
+     "label": "밥을",
+     "score": 3
+    },
+    {
+     "label": "라면을",
+     "score": 2.5
+    },
+    {
+     "label": "구름을",
+     "score": -2
+    }
+   ]
+  },
+  {
+   "machine": "temperature",
+   "node": "temp",
+   "title": "온도",
+   "caption": "점수를 온도로 나눠요. 순위는 그대로, 간격만 바뀌어요."
+  },
+  {
+   "machine": "wheel",
+   "node": "sample",
+   "title": "뽑기",
+   "caption": "점수를 %로 바꾼 만큼 칸을 나눠 돌려요."
+  }
+ ],
+ "loop": "뽑힌 말이 벨트를 타고 돌아가 다음 단어의 입력이 돼요."
+}

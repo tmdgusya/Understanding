@@ -32,8 +32,6 @@ position:relative;height:100%;width:100%;overflow:auto;container-type:inline-siz
 & .um-sel .um-line,& .um-edge:focus-visible .um-line{stroke-width:4}
 & .um-sel .um-name{text-decoration:underline;text-underline-offset:3px}
 & .um-tools{margin-bottom:14px}
-& .um-veil{position:fixed;inset:0;z-index:10;background:rgb(20 26 45/.6);display:grid;place-items:center;padding:16px;overflow:auto}
-& .um-card{width:min(420px,100%);background:var(--bg);border-radius:12px;padding:20px;text-align:center}
 & .um-card svg{max-height:60vh;margin:8px 0}
 /* pen on paper: uneven ink outlines, highlighter for what matters, no grey boxes, no soft shadows */
 & h2,& h3{width:fit-content;max-width:100%}
@@ -80,6 +78,17 @@ position:relative;height:100%;width:100%;overflow:auto;container-type:inline-siz
 & .um-form{width:min(340px,calc(100% - 16px));background:var(--bg);border:1.8px solid var(--ink);border-radius:var(--sheet);padding:12px}
 & .um-tools{margin-bottom:14px}
 & .um-veil{position:fixed;inset:0;z-index:10;background:rgb(20 26 45/.6);display:grid;place-items:center;padding:16px;overflow:auto}
+& .um-watch{background:var(--marker);font-weight:700}
+& .um-sheet{width:min(1040px,100%);max-height:100%;overflow:hidden auto;display:flex;flex-direction:column;gap:6px;background:var(--bg) linear-gradient(transparent 27px,var(--rule) 28px) 0 0/100% 28px;border:2px solid var(--ink);border-radius:var(--sheet);padding:14px 18px}
+& .um-sheet-top{display:flex;justify-content:space-between;align-items:start;gap:12px}
+& .um-sheet .uf{height:min(56vh,540px);width:100%;flex:none;overflow:hidden}
+& .um-tell{text-align:center;min-height:62px}& .um-tell b{display:block;font:700 22px "Um Hand",system-ui,sans-serif}
+& .um-sheet .um-row{justify-content:center}& .um-heat{display:flex;gap:8px;align-items:center}& .um-heat input{width:110px}
+& .uf text{fill:var(--ink);text-anchor:middle;dominant-baseline:central;font-family:"Um Hand",system-ui,sans-serif;font-weight:700}
+& .uf-ink{fill:var(--bg);stroke:var(--ink);stroke-width:2.6}& .uf-line{fill:none;stroke:var(--ink);stroke-width:2.6}
+& .uf-hl{fill:var(--marker);opacity:0}& .uf-done .uf-hl{opacity:.9}& .uf-note{display:none}& .uf-gap .uf-note{display:block}
+& .uf-station{outline:none}& .uf-open{cursor:pointer}& .uf-open:focus-visible > text{text-decoration:underline}
+& .uf-sketch{opacity:.62}
 & .um-card{width:min(420px,100%);background:var(--bg);border:2px solid var(--ink);border-radius:var(--sheet);padding:20px;text-align:center}
 & h1,& h2,& h3,& .um-node .um-name,& .um-detail > .um-mute:first-child,& .um-task > b,& .um-card > b{font-family:"Um Hand",system-ui,sans-serif;font-weight:700}
 & h1{font-size:28px}& h2{font-size:26px}& h3{font-size:21px}& .um-node .um-name{font-size:19px}

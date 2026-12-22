@@ -56,5 +56,17 @@ export const en: Readonly<Record<string, string>> = {
 	"내 코멘트": "My comments",
 	"Pi의 답을 기다리는 중": "Waiting for Pi",
 	"지우기": "Delete",
-	"코멘트를 적어 주세요.": "Write a comment first."
+	"코멘트를 적어 주세요.": "Write a comment first.",
+	"공장 보기": "Watch it run",
+	"진행 위치": "Position",
+	"따라가기": "Follow",
+	"{}배속": "{}x speed",
+	"이전": "Back",
+	"다음": "Next",
+	"다시 뽑기": "Draw again",
+	"닫기": "Close",
+	"점수 간격": "score gap",
+	"처음으로 돌아가요": "Back to the start",
+	"완성": "Done",
+	"이번엔 ‘{}’. 다시 뽑으면 달라질 수 있어요.": "This time: “{}”. Another draw may differ."
 };

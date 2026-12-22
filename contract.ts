@@ -1,7 +1,7 @@
 // The understanding map kind: a topic as atomic concepts (nodes) and the links between them (edges), with a learner's
 // progress, notes and comments beside it. Data only: every facet imports it.
 import {
-	arr, editor, type IdOf, int, map, method, nul, num, obj, oneOf, opt, participant, str, unknown, viewer,
+	arr, editor, type IdOf, int, type JsonValue, map, method, nul, num, obj, oneOf, opt, participant, type Schema, str, union, unknown, viewer,
 	type Static,
 } from "@earendil-works/pi-roam/v1";
 import { messages } from "./messages.ts";
@@ -71,6 +71,35 @@ export const MapSpec = obj({
 });
 export type MapSpec = Static<typeof MapSpec>;
 
+/**
+ * One machine of a process shown as a factory. `cut` makes `pieces`, `lookup` fetches a card per piece, `mix` turns the
+ * last card into `after`, `score` holds the `candidates` that `temperature` and `wheel` use, `press` makes `output` of
+ * whatever comes in: the one for any process.
+ */
+export const Station = obj({
+	machine: oneOf("cut", "lookup", "mix", "score", "temperature", "wheel", "press"),
+	title: str({ min: 1, max: 24 }),
+	caption: Short,
+	/** The concept it shows: its machine carries the learner's progress and opens it. */
+	node: opt(Id),
+	pieces: opt(arr(obj({ text: str({ min: 1, max: 20 }), tag: opt(str({ max: 6 })) }), { min: 1, max: 4 })),
+	cards: opt(arr(str({ min: 1, max: 10 }), { min: 1, max: 4 })),
+	after: opt(str({ max: 10 })),
+	candidates: opt(arr(obj({ label: str({ min: 1, max: 12 }), score: num({ min: -20, max: 20 }) }), { min: 2, max: 5 })),
+	output: opt(str({ min: 1, max: 20 })),
+});
+
+/** A process from start to end, in order. `loop`: what goes back to the start, in words; else `outro` closes it. */
+export const Pipeline = obj({
+	title: str({ min: 1, max: 60 }),
+	input: str({ min: 1, max: 20 }),
+	intro: opt(Short),
+	stations: arr(Station, { min: 2, max: 8 }),
+	loop: opt(Short),
+	outro: opt(Short),
+});
+export type Pipeline = Static<typeof Pipeline>;
+
 export const SPEC_BYTES_MAX = 512 * 1024;
 export const DATA_BYTES_MAX = 512 * 1024;
 
@@ -78,7 +107,8 @@ export const DATA_BYTES_MAX = 512 * 1024;
 export const Level = oneOf("gap", "explained", "applied");
 
 /** The learner's data: `ok:<id>` (quiz passed), `v:<id>` (the agent's verdict), `note:<id>`, `c:`/`r:<comment>`. */
-export const MapData = map(unknown());
+// Cast: what reaches it is JSON only (the wire carries nothing else), which `unknown()` doesn't say.
+export const MapData = map(unknown() as Schema<JsonValue>);
 export type MapData = Static<typeof MapData>;
 
 export const SendArgs = obj({ json: str({ min: 1, max: 16 * 1024 }), requestId: str({ min: 1, max: 200 }) });
@@ -86,24 +116,26 @@ export const SendArgs = obj({ json: str({ min: 1, max: 16 * 1024 }), requestId: 
 export const MapView = understandingMapPlugin.view("map");
 
 export const MapKind = understandingMapPlugin.thing("map", {
-	version: 1,
+	version: 2,
 	make: { atLeast: editor },
-	state: { spec: MapSpec, data: MapData },
+	state: { spec: MapSpec, data: MapData, pipeline: union([Pipeline, nul()]) },
 	methods: {
 		/** Replaces the map. */
 		replace: method(obj({ spec: MapSpec })),
+		/** Sets the process shown as a factory; `null` removes it. */
+		setPipeline: method(obj({ pipeline: union([Pipeline, nul()]) })),
 		/** Sets keys of the learner's data; a `null` value removes its key. */
-		change: method(obj({ set: map(unknown()) })),
+		change: method(obj({ set: map(unknown() as Schema<JsonValue>) })),
 		/** Records the agent's judgement of a concept (node id) or link (`from-to`). */
 		assess: method(obj({ id: str({ min: 1, max: 81 }), level: Level, note: str({ max: 1_000 }) })),
 		/** Sends a learner's question or explanation to the agent of the session the map lives in. */
 		send: method(SendArgs, nul()),
 	},
 	ticks: {
-		read: { label: messages.message("tickRead"), gives: ["spec", "data", "change", "send"], atLeast: viewer },
-		write: { label: messages.message("tickWrite"), gives: ["read", "replace", "assess"], atLeast: participant },
+		read: { label: messages.message("tickRead"), gives: ["spec", "data", "pipeline", "change", "send"], atLeast: viewer },
+		write: { label: messages.message("tickWrite"), gives: ["read", "replace", "setPipeline", "assess"], atLeast: participant },
 	},
-	input: obj({ spec: opt(MapSpec) }),
+	input: obj({ spec: opt(MapSpec), pipeline: opt(Pipeline) }),
 });
 export type MapId = IdOf<typeof MapKind>;
 export const MapId = str<MapId>();

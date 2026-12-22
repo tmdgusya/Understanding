@@ -1,5 +1,5 @@
 // The map on the page: a plain DOM engine (engine.ts) in one element, fed the live map and the learner's data.
-import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
+import { defineFacet, type JsonValue, Translations } from "@earendil-works/pi-roam/v1";
 import { CodeIcon, type ThingViewProps, thingPage, useAction } from "@earendil-works/pi-roam/v1/web";
 import { thingMention } from "@earendil-works/pi-roam/v1/web/mentions";
 import { type EntryRendererProps, entryRenderer } from "@earendil-works/pi-roam/v1/web/transcript";
@@ -8,7 +8,7 @@ import { MapKind, MapSend, type MapSendData, MapView } from "./contract.ts";
 import { type Engine, mount } from "./engine.ts";
 import { messages } from "./messages.ts";
 
-const READ = ["spec", "data"] as const;
+const READ = ["spec", "data", "pipeline"] as const;
 
 export default defineFacet((_host, self) => {
 	thingPage(self, MapKind, {
@@ -24,7 +24,7 @@ export default defineFacet((_host, self) => {
 });
 
 function MapScreen({ held }: ThingViewProps<typeof MapKind, typeof READ>) {
-	const { spec, data } = held.data;
+	const { spec, data, pipeline } = held.data;
 	const read = held.can.read;
 	const action = useAction(held);
 	const root = useRef<HTMLDivElement>(null);
@@ -38,7 +38,7 @@ function MapScreen({ held }: ThingViewProps<typeof MapKind, typeof READ>) {
 			if (result.kind === "failed") throw new Error(result.error);
 		};
 		engine.current = mount(root.current!, {
-			change: (set) => call((ctx) => calls.current.read!.change({ set }, ctx)),
+			change: (set) => call((ctx) => calls.current.read!.change({ set: set as Record<string, JsonValue> }, ctx)),
 			send: (value) =>
 				call((ctx) =>
 					calls.current.read!.send({ json: JSON.stringify(value), requestId: crypto.randomUUID() }, ctx),
@@ -46,7 +46,7 @@ function MapScreen({ held }: ThingViewProps<typeof MapKind, typeof READ>) {
 		});
 		return () => engine.current?.destroy();
 	}, []);
-	useEffect(() => engine.current?.update(spec, data), [spec, data]);
+	useEffect(() => engine.current?.update(spec, data, pipeline), [spec, data, pipeline]);
 
 	return <div ref={root} />;
 }

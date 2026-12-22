@@ -1,0 +1,77 @@
+{
+ "title": "The next-word factory",
+ "input": "hungry cats",
+ "intro": "Let's make the word after “hungry cats”. The numbers are made up.",
+ "stations": [
+  {
+   "machine": "cut",
+   "node": "token",
+   "title": "cut",
+   "caption": "The text is cut into pieces from the vocabulary, and each gets its number.",
+   "pieces": [
+    {
+     "text": "hungry",
+     "tag": "77"
+    },
+    {
+     "text": "cats",
+     "tag": "305"
+    }
+   ]
+  },
+  {
+   "machine": "lookup",
+   "node": "vector",
+   "title": "look up",
+   "caption": "A number has no meaning. It opens the drawer with that token's vector.",
+   "cards": [
+    "0.5 0.5",
+    "0.2 0.9"
+   ]
+  },
+  {
+   "machine": "mix",
+   "node": "attention",
+   "title": "mix context",
+   "caption": "“cats” looks back at “hungry”, so its vector now carries the context.",
+   "cards": [
+    "0.5 0.5",
+    "0.2 0.9"
+   ],
+   "after": "0.6 0.8"
+  },
+  {
+   "machine": "score",
+   "node": "score",
+   "title": "score",
+   "caption": "The last vector scores every candidate.",
+   "candidates": [
+    {
+     "label": "eat",
+     "score": 3
+    },
+    {
+     "label": "meow",
+     "score": 2.5
+    },
+    {
+     "label": "fly",
+     "score": -2
+    }
+   ]
+  },
+  {
+   "machine": "temperature",
+   "node": "temp",
+   "title": "temperature",
+   "caption": "Scores are divided by the temperature. Same order, different gaps."
+  },
+  {
+   "machine": "wheel",
+   "node": "sample",
+   "title": "draw",
+   "caption": "Scores become shares of the wheel, and it spins."
+  }
+ ],
+ "loop": "The drawn word rides back and becomes part of the next input."
+}

@@ -1,6 +1,7 @@
 // Draws a map into one element. No inline <style> or style attributes (the page's CSP refuses them): an adopted
 // stylesheet and CSSOM only. Every text goes in as text, never as HTML.
-import type { MapData, MapEdge, MapNode, MapSpec } from "./contract.ts";
+import type { MapData, MapEdge, MapNode, MapSpec, Pipeline } from "./contract.ts";
+import { factory } from "./factory.ts";
 import { hand } from "./font.ts";
 import { en } from "./words.ts";
 import { css } from "./style.ts";
@@ -21,7 +22,7 @@ export type Io = {
 	change(set: Record<string, unknown>): Promise<void>;
 	send(value: Record<string, unknown>): Promise<void>;
 };
-export type Engine = { update(spec: MapSpec, data: MapData): void; destroy(): void };
+export type Engine = { update(spec: MapSpec, data: MapData, pipeline?: Pipeline | null): void; destroy(): void };
 type Comment = { on: string; quote: string; before: string; text: string; at: number };
 
 type Attrs = Record<string, unknown>;
@@ -68,6 +69,8 @@ export function mount(host: HTMLElement, io: Io): Engine {
 	};
 	let spec: MapSpec = { title: "", nodes: [], edges: [] };
 	let data: MapData = {};
+	let pipeline: Pipeline | null = null;
+	let closeFactory: (() => void) | undefined;
 	let drawn = "";
 	let sel = "";
 	let cursor = "";
@@ -240,7 +243,8 @@ export function mount(host: HTMLElement, io: Io): Engine {
 			el("div", { class: "um-row um-tools" },
 				el("button", { class: "um-pri", onclick: () => { open("recap"); reveal(); } }, t("전체 복습")),
 				el("button", { onclick: replay }, t("노트 다시 그리기")),
-				el("button", { onclick: share }, t("공유 카드"))),
+				el("button", { onclick: share }, t("공유 카드")),
+				...(pipeline ? [el("button", { class: "um-watch", onclick: () => watch() }, t("공장 보기"))] : [])),
 			picture,
 			el("div", { class: "um-mute" }, t("형광펜은 내 말로 확인받은 것, 연필 점선은 퀴즈만 통과, 빨간 펜은 빈틈이에요.")));
 	}
@@ -294,6 +298,122 @@ export function mount(host: HTMLElement, io: Io): Engine {
 			el("div", { class: "um-mute" }, t("퀴즈가 아니라 내 설명으로 확인받았어요")));
 		const veil = el("div", { class: "um-veil", onclick: () => veil.remove() }, card);
 		root.append(veil);
+	}
+
+	// ── the whole process as a factory ──
+	function watch() {
+		if (!pipeline || closeFactory) return;
+		let time = 0;
+		let playing = false;
+		let follow = true;
+		let until = 0;
+		let speed = 1;
+		let last = 0;
+		let frame = 0;
+		const mark = (id?: string) => (id && done(id) ? "done" : id && verdict(id)?.level === "gap" ? "gap" : "open");
+		const show = factory(pipeline, mark, (id) => {
+			close();
+			open(id);
+			reveal();
+		}, t);
+		const title = el("b");
+		const text = el("span");
+		const scrub = el("input", { type: "range", min: 0, max: show.end, step: 0.01, "aria-label": t("진행 위치") });
+		const play = el("button", { class: "um-pri" });
+		const draw = () => {
+			const said = show.seek(time, follow);
+			if (title.textContent !== said.title) title.textContent = said.title;
+			if (text.textContent !== said.text) text.textContent = said.text;
+			scrub.value = String(time);
+			play.textContent = t(playing ? "멈춤" : time >= show.end ? "다시 재생" : "재생");
+		};
+		const tick = (now: number) => {
+			if (!playing) return;
+			time = Math.min(until, time + (Math.max(0, Math.min(50, now - last)) / 1000) * speed);
+			last = now;
+			if (time >= until) playing = false;
+			draw();
+			if (playing) frame = requestAnimationFrame(tick);
+		};
+		const run = (to: number) => {
+			cancelAnimationFrame(frame);
+			until = to;
+			playing = true;
+			last = performance.now();
+			frame = requestAnimationFrame(tick);
+			draw();
+		};
+		const halt = () => {
+			playing = false;
+			draw();
+		};
+		play.onclick = () => {
+			if (playing) return halt();
+			if (time >= show.end) {
+				time = 0;
+				show.draw();
+			}
+			run(show.end);
+		};
+		scrub.oninput = () => {
+			time = Number(scrub.value);
+			halt();
+		};
+		const next = () => {
+			let i = show.part(time);
+			if (time >= show.stop(i) - 0.05 && i < show.parts - 1) time = show.stop(i++) / 0.97;
+			if (show.part(time) < i) time = show.stop(i - 1) + 0.2;
+			run(i === show.parts - 1 ? show.end : show.stop(i));
+		};
+		const previous = () => {
+			time = show.stop(Math.max(0, show.part(time) - 1));
+			halt();
+		};
+		const camera = el("button", { "aria-pressed": "true", onclick: () => {
+			follow = !follow;
+			camera.setAttribute("aria-pressed", String(follow));
+			draw();
+		} }, t("따라가기"));
+		const fast = el("button", { onclick: () => {
+			speed = speed === 1 ? 3 : speed === 3 ? 6 : 1;
+			fast.textContent = t("{}배속", speed);
+		} }, t("{}배속", 1));
+		const bar = el("div", { class: "um-row" }, play, el("button", { onclick: previous }, t("이전")), el("button", { onclick: next }, t("다음")), camera, fast);
+		if (show.heats) {
+			const out = el("output", {}, "1.0");
+			const range = el("input", { type: "range", min: 0.2, max: 3, step: 0.1, value: 1, "aria-label": t("온도") });
+			range.oninput = () => {
+				out.textContent = Number(range.value).toFixed(1);
+				show.heat(Number(range.value));
+				draw();
+			};
+			bar.append(el("label", { class: "um-heat" }, t("온도"), range, out));
+		}
+		if (show.draws) bar.append(el("button", { onclick: () => {
+			show.draw();
+			const at = pipeline!.stations.findIndex((s) => s.machine === "wheel") + 1;
+			time = show.stop(at - 1) + 0.3;
+			run(show.stop(at));
+		} }, t("다시 뽑기")));
+		const sheet = el("div", { class: "um-sheet", role: "dialog", "aria-modal": "true", "aria-label": pipeline.title },
+			el("div", { class: "um-sheet-top" }, el("h2", {}, pipeline.title), el("button", { onclick: () => close() }, t("닫기"))),
+			show.svg, el("div", { class: "um-tell", "aria-live": "polite" }, title, text), scrub, bar);
+		const veil = el("div", { class: "um-veil", onclick: (event: Event) => { if (event.target === veil) close(); } }, sheet);
+		veil.onkeydown = (event) => { if (event.key === "Escape") close(); };
+		const opener = document.activeElement as HTMLElement | null;
+		function close() {
+			playing = false;
+			cancelAnimationFrame(frame);
+			veil.remove();
+			closeFactory = undefined;
+			opener?.focus?.({ preventScroll: true });
+		}
+		closeFactory = close;
+		root.append(veil);
+		show.draw();
+		draw();
+		play.focus({ preventScroll: true });
+		if (!calm) run(show.end);
 	}
 
 	// ── experiments ──
@@ -624,13 +744,14 @@ export function mount(host: HTMLElement, io: Io): Engine {
 	};
 
 	return {
-		update(nextSpec, nextData) {
+		update(nextSpec, nextData, nextPipeline = null) {
 			const before = data;
 			const known = drawn !== "";
 			const had = new Set(marksOf.keys());
 			spec = nextSpec;
 			data = nextData;
-			const shape = JSON.stringify(spec);
+			pipeline = nextPipeline;
+			const shape = JSON.stringify([spec, pipeline]);
 			if (shape !== drawn) {
 				drawn = shape;
 				if (spec.nodes.length) korean = /[가-힣]/.test(spec.title + spec.nodes.map((n) => n.title).join(""));
@@ -664,6 +785,7 @@ export function mount(host: HTMLElement, io: Io): Engine {
 		},
 		destroy() {
 			stop();
+			closeFactory?.();
 			document.removeEventListener("selectionchange", onSelection);
 			CSS.highlights?.delete(highlight);
 			document.adoptedStyleSheets = document.adoptedStyleSheets.filter((s) => s !== sheet && s !== marks);
