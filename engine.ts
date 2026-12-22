@@ -146,15 +146,38 @@ export function mount(host: HTMLElement, io: Io): Engine {
 		}));
 	}
 
-	// ── the map ──
+	// ── the map: a notebook page ──
+	type Parts = { ring?: SVGElement; hl?: SVGElement; tick?: SVGElement; line?: SVGElement };
+	const parts = new Map<string, Parts>();
+	let picture = svg("svg");
+
+	const curve = (a: { x: number; y: number }, b: { x: number; y: number }) => {
+		const dx = b.x - a.x;
+		const dy = b.y - a.y;
+		const length = Math.hypot(dx, dy) || 1;
+		const steep = Math.abs(dy) > Math.abs(dx) * 0.6;
+		// a concept's name sits under its circle: a line leaving downward starts below it
+		const from = dy > 0 && steep ? 50 : 27;
+		const to = dy < 0 && steep ? 52 : 29;
+		const p = { x: a.x + (dx / length) * from, y: a.y + (dy / length) * from };
+		const q = { x: b.x - (dx / length) * to, y: b.y - (dy / length) * to };
+		const c = { x: (p.x + q.x) / 2 + dy * 0.1, y: (p.y + q.y) / 2 - dx * 0.1 };
+		return { d: `M${p.x} ${p.y}Q${c.x} ${c.y} ${q.x} ${q.y}`, mid: { x: (p.x + 2 * c.x + q.x) / 4, y: (p.y + 2 * c.y + q.y) / 4 } };
+	};
+
 	function drawMap() {
 		marksOf.clear();
+		parts.clear();
 		const rows = Math.max(0, ...spec.nodes.map((n) => n.row));
-		const at = (n: MapNode) => ({ x: 65 + n.col * 125, y: 40 + n.row * 100 });
-		const picture = svg("svg", { viewBox: `0 0 380 ${80 + rows * 100}`, role: "group", "aria-label": "개념 지도" });
+		// a little off the grid, the same way every time, as a hand would draw it
+		const at = (n: MapNode) => {
+			const seed = [...n.id].reduce((sum, c) => sum * 31 + c.charCodeAt(0), 7) % 997;
+			return { x: 65 + n.col * 125 + (seed % 13) - 6, y: 40 + n.row * 108 + (seed % 9) - 4 };
+		};
+		picture = svg("svg", { viewBox: `0 0 380 ${108 + rows * 108}`, role: "group", "aria-label": "개념 지도" });
 		const arrow = `um-arrow-${uid}`;
-		picture.append(svg("defs", {}, svg("marker", { id: arrow, viewBox: "0 0 8 8", refX: 7, refY: 4, markerWidth: 9,
-			markerHeight: 9, markerUnits: "userSpaceOnUse", orient: "auto" }, svg("path", { d: "M0 0L8 4L0 8z" }))));
+		picture.append(svg("defs", {}, svg("marker", { id: arrow, viewBox: "0 0 8 8", refX: 6, refY: 4, markerWidth: 9,
+			markerHeight: 9, markerUnits: "userSpaceOnUse", orient: "auto" }, svg("path", { d: "M1 0.5L7 4L1 7.5" }))));
 		const press = (g: SVGElement, id: string) => {
 			g.addEventListener("click", () => open(id));
 			g.addEventListener("keydown", (e) => {
@@ -168,29 +191,73 @@ export function mount(host: HTMLElement, io: Io): Engine {
 			picture.append(g);
 		};
 		for (const e of spec.edges) {
-			const a = at(node(e.from)!);
-			const b = at(node(e.to)!);
-			const dx = b.x - a.x;
-			const dy = b.y - a.y;
-			const k = Math.min(dx ? 40 / Math.abs(dx) : 9, dy ? 23 / Math.abs(dy) : 9);
-			const mx = (a.x + b.x) / 2;
-			const my = (a.y + b.y) / 2;
+			const { d, mid } = curve(at(node(e.from)!), at(node(e.to)!));
+			const line = svg("path", { class: "um-line", d, "marker-end": `url(#${arrow})` });
 			press(svg("g", { class: "um-edge", tabindex: 0, role: "button", "aria-label": `연결: ${name(edgeId(e))}` },
-				svg("path", { d: `M${a.x + dx * k} ${a.y + dy * k}L${b.x - dx * k} ${b.y - dy * k}`, "marker-end": `url(#${arrow})` }),
-				svg("circle", { cx: mx, cy: my, r: 11 }), svg("text", { x: mx, y: my + 4.5 }, "?")), edgeId(e));
+				line, svg("circle", { cx: mid.x, cy: mid.y, r: 10 }), svg("text", { x: mid.x, y: mid.y + 4.5 }, "?")), edgeId(e));
+			parts.set(edgeId(e), { line });
 		}
 		spec.nodes.forEach((n, i) => {
 			const { x, y } = at(n);
+			const hl = svg("path", { class: "um-hl", d: `M${x - 44} ${y + 27}Q${x} ${y + 21} ${x + 45} ${y + 25}L${x + 43} ${y + 42}Q${x} ${y + 39} ${x - 43} ${y + 45}Z` });
+			const ring = svg("path", { class: "um-ring", d: `M${x - 19} ${y - 3}C${x - 19} ${y - 24} ${x + 23} ${y - 23} ${x + 20} ${y + 1}C${x + 18} ${y + 21} ${x - 20} ${y + 21} ${x - 21} ${y + 1}C${x - 21} ${y - 9} ${x - 12} ${y - 18} ${x - 2} ${y - 19}` });
+			const tick = svg("path", { class: "um-tick", d: `M${x - 8} ${y}l6 7l12 -15` });
 			press(svg("g", { class: "um-node", tabindex: 0, role: "button", "aria-label": `개념: ${n.title}` },
-				svg("rect", { x: x - 37, y: y - 20, width: 74, height: 40, rx: 8 }),
-				svg("text", { x, y: y + 5 }, n.title),
-				svg("circle", { class: "um-no", cx: x - 37, cy: y - 22, r: 9 }),
-				svg("text", { class: "um-no-text", x: x - 37, y: y - 18 }, String(i + 1))), n.id);
+				svg("rect", { class: "um-hit", x: x - 46, y: y - 24, width: 92, height: 72 }), hl, ring, tick,
+				svg("text", { class: "um-no", x: x - 29, y: y - 13 }, String(i + 1)),
+				svg("text", { class: "um-name", x, y: y + 38 }, n.title)), n.id);
+			parts.set(n.id, { ring, hl, tick });
 		});
 		mapbox.replaceChildren(
-			el("button", { class: "um-pri um-wide", onclick: () => { open("recap"); reveal(); } }, "전체 복습"),
+			el("div", { class: "um-row um-tools" },
+				el("button", { class: "um-pri", onclick: () => { open("recap"); reveal(); } }, "전체 복습"),
+				el("button", { onclick: replay }, "노트 다시 그리기"),
+				el("button", { onclick: share }, "공유 카드")),
 			picture,
-			el("div", { class: "um-mute" }, "네모는 개념, 동그라미는 연결이에요. 점선은 퀴즈만 통과, 초록은 내 말로 확인받음, 주황은 빈틈이에요."));
+			el("div", { class: "um-mute" }, "형광펜은 내 말로 확인받은 것, 연필 점선은 퀴즈만 통과, 빨간 펜은 빈틈이에요."));
+	}
+
+	// ── ink: proof drawn by hand, the concept first and then the links that reach it ──
+	const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+	const move = (e: Element | undefined, frames: Keyframe[], duration: number, delay: number) => {
+		if (e && !calm) e.animate(frames, { duration, delay, easing: "cubic-bezier(.23,1,.32,1)", fill: "backwards" });
+	};
+	const stroke = (e: Element | undefined, duration: number, delay: number) => {
+		if (!e) return;
+		const length = (e as SVGPathElement).getTotalLength();
+		move(e, [
+			{ strokeDasharray: `${length}`, strokeDashoffset: length, opacity: 0 },
+			{ opacity: 1, offset: 0.01 },
+			{ strokeDasharray: `${length}`, strokeDashoffset: 0, opacity: 1 },
+		], duration, delay);
+	};
+	function ink(id: string, delay: number) {
+		const p = parts.get(id);
+		if (!p) return;
+		if (p.line) return stroke(p.line, 550, delay);
+		stroke(p.ring, 420, delay);
+		stroke(p.tick, 220, delay + 330);
+		move(p.hl, [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], 320, delay + 450);
+	}
+	function replay() {
+		for (const running of picture.getAnimations({ subtree: true })) running.cancel();
+		let delay = 150;
+		const order = spec.nodes.flatMap((n) => [...spec.edges.filter((e) => e.to === n.id).map(edgeId), n.id]);
+		// a link from a later concept is drawn after both ends
+		for (const id of order) {
+			if (!done(id)) continue;
+			ink(id, delay);
+			delay += edge(id) ? 380 : 620;
+		}
+		if (delay === 150) progress.textContent = "아직 다시 그릴 것이 없어요. 내 말로 설명해서 확인받아 보세요.";
+	}
+	function share() {
+		const page = picture.cloneNode(true) as SVGElement;
+		const card = el("div", { class: "um-card" }, el("h2", {}, spec.title), page,
+			el("b", {}, `증명한 개념 ${spec.nodes.filter((n) => done(n.id)).length} / ${spec.nodes.length}`),
+			el("div", { class: "um-mute" }, "퀴즈가 아니라 내 설명으로 확인받았어요"));
+		const veil = el("div", { class: "um-veil", onclick: () => veil.remove() }, card);
+		root.append(veil);
 	}
 
 	// ── experiments ──
@@ -377,7 +444,7 @@ export function mount(host: HTMLElement, io: Io): Engine {
 			g.classList.toggle("um-tried", !verdict(id) && tried(id));
 			g.classList.toggle("um-gap", verdict(id)?.level === "gap");
 			g.classList.toggle("um-sel", id === sel || id === cursor);
-			if (edge(id)) g.querySelector("text")!.textContent = done(id) ? "✓" : verdict(id) ? "!" : "?";
+			if (edge(id)) g.querySelector("text")!.textContent = done(id) ? "✓" : verdict(id)?.level === "gap" ? "✕" : "?";
 		}
 		progress.textContent = `확인받은 개념 ${spec.nodes.filter((n) => done(n.id)).length}/${spec.nodes.length}, 연결 ${spec.edges.filter((e) => done(edgeId(e))).length}/${spec.edges.length} `;
 		const judged = verdict(sel);
@@ -521,6 +588,8 @@ export function mount(host: HTMLElement, io: Io): Engine {
 
 	return {
 		update(nextSpec, nextData) {
+			const before = data;
+			const known = drawn !== "";
 			spec = nextSpec;
 			data = nextData;
 			const shape = JSON.stringify(spec);
@@ -534,6 +603,19 @@ export function mount(host: HTMLElement, io: Io): Engine {
 					if (document.activeElement !== box && !box.value) box.value = String(data[`note:${box.dataset.note}`] ?? "");
 				}
 				paint();
+			}
+			// draw what was just judged
+			if (!known) return;
+			let delay = 100;
+			for (const id of [...spec.nodes.map((n) => n.id), ...spec.edges.map(edgeId)]) {
+				const was = (before[`v:${id}`] as Verdict | undefined)?.level;
+				if (verdict(id)?.level === was) continue;
+				if (done(id)) {
+					ink(id, delay);
+					delay += 620;
+				} else if (verdict(id)?.level === "gap") {
+					move(marksOf.get(id), [{ transform: "translateX(-6px)" }, { transform: "translateX(6px)" }, { transform: "translateX(-3px)" }, { transform: "none" }], 320, delay);
+				}
 			}
 		},
 		destroy() {

@@ -6,15 +6,20 @@ A topic becomes a map of atomic concepts and the "why" links between them. You w
 back in your own words, and do something with it. Pi reads what you wrote, marks what you really understand, finds the
 exact gap, and grows the map.
 
+![The notebook page: highlighted concepts are proven, a red circle marks a gap](docs/notebook.png)
+
+*Sample progress on the example map.*
+
 ## What you get
 
 - **Concepts and links.** Links are questions of their own, not just lines.
 - **Experiments**: step-by-step animations and a temperature slider.
-- **Proof of understanding.** A quiz only draws a dashed outline. Green needs your own words or work, judged by Pi;
-  orange marks a gap, with the reason.
+- **Proof of understanding.** A quiz only draws a pencil outline. Highlighter needs your own words or work, judged by Pi; red
+  pen marks a gap, with the reason.
 - **Practice** tasks on each concept.
 - **Comments** on any highlighted sentence, answered in place.
 - **Recap** with the text hidden, to recall it.
+- **A notebook page** that inks itself as you prove things, can redraw itself, and makes a share card.
 - **Dig deeper**, which adds linked concepts.
 
 ## Use
