@@ -6,3 +6,4 @@
 - Notebook design: ink and highlighter on proof, redraw, share card.
 - English page and English example map; new concepts draw themselves in.
 - Watch it run: a process as an animated factory.
+- A pink ! where Pi thinks you are stuck, with your words, its guess, a question and the explanation. What you said before and after stays in the notebook.

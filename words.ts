@@ -24,8 +24,6 @@ export const en: Readonly<Record<string, string>> = {
 	"전체 복습": "Recap",
 	"노트 다시 그리기": "Redraw",
 	"공유 카드": "Share card",
-	"형광펜은 내 말로 확인받은 것, 연필 점선은 퀴즈만 통과, 빨간 펜은 빈틈이에요.":
-		"Highlighter: proven in your own words. Pencil dashes: quiz only. Red pen: a gap.",
 	"아직 다시 그릴 것이 없어요. 내 말로 설명해서 확인받아 보세요.":
 		"Nothing to redraw yet. Explain a concept in your own words first.",
 	"증명한 개념 {} / {}": "Proven {} of {}",
@@ -74,4 +72,14 @@ export const en: Readonly<Record<string, string>> = {
 	"처음으로 돌아가요": "Back to the start",
 	완성: "Done",
 	"이번엔 ‘{}’. 다시 뽑으면 달라질 수 있어요.": "This time: “{}”. Another draw may differ.",
+	"노란 형광펜은 내 말로 확인받은 것, 연필 점선은 퀴즈만 통과, 분홍 !는 막힌 것 같은 곳이에요.":
+		"Yellow: explained in your own words. Pencil dashes: quiz only. Pink !: you may be stuck here.",
+	"여기서 막힌 것 같아요": "You may be stuck here",
+	"내가 한 말": "You said",
+	"Pi의 짐작": "Pi's guess",
+	"편하게 답해 보세요. 틀려도 괜찮아요": "Just answer. Being wrong is fine",
+	"그런 뜻 아니었어요": "Not what I meant",
+	"! 확인할 곳 {}": "! {} to check",
+	"생각이 바뀐 순간": "What changed",
+	"내 생각이 바뀐 순간들": "Where my mind changed",
 };

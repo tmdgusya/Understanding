@@ -1,5 +1,5 @@
 export const css = `
-.um{--wobble:255px 14px 225px 14px/14px 225px 14px 255px;--sheet:18px 5px 22px 6px/6px 20px 5px 18px;color-scheme:light;--ac:#22304f;--on:#fbfaf6;--line:#cdd3e0;--soft:#f1efe6;--mute:#69728c;--bg:#fbfaf6;--ink:#22304f;--marker:#ffdd33;--red:#c9261c;--pencil:#8a92a8;--rule:#e3e9f3;
+.um{--wobble:255px 14px 225px 14px/14px 225px 14px 255px;--sheet:18px 5px 22px 6px/6px 20px 5px 18px;color-scheme:light;--ac:#22304f;--on:#fbfaf6;--line:#cdd3e0;--soft:#f1efe6;--mute:#69728c;--bg:#fbfaf6;--ink:#22304f;--marker:#ffdd33;--hot:#ff9ad0;--red:#c9261c;--pencil:#8a92a8;--rule:#e3e9f3;
 position:relative;height:100%;width:100%;overflow:auto;container-type:inline-size;background:var(--bg) linear-gradient(transparent 27px,var(--rule) 28px) 0 0/100% 28px local;color:var(--ink);font-size:15px;line-height:1.65;word-break:keep-all;overflow-wrap:anywhere;
 & *{box-sizing:border-box}
 & [hidden]{display:none!important}
@@ -26,9 +26,12 @@ position:relative;height:100%;width:100%;overflow:auto;container-type:inline-siz
 & .um-done .um-ring{stroke:var(--ink)}& .um-done .um-tick{opacity:1}& .um-done .um-hl{opacity:.85}
 & .um-done .um-line{stroke:var(--ink);stroke-width:2.4;stroke-dasharray:none}& .um-edge.um-done text{fill:var(--ink)}
 & .um-tried .um-ring,& .um-tried .um-line{stroke:var(--pencil);stroke-dasharray:4 4}
-& .um-gap .um-ring,& .um-gap .um-line{stroke:var(--red);stroke-dasharray:3 6}& .um-edge.um-gap text{fill:var(--red);font-size:16px}
+& .um-gap .um-ring,& .um-gap .um-line{stroke:var(--ink)}
+& .um-bang{display:none}& .um-gap .um-bang{display:block;animation:um-bob 1.5s ease-in-out infinite}
+& .um-bang path{fill:var(--hot);stroke:var(--ink);stroke-width:2}& .um-node .um-bang text,& .um-edge .um-bang text{fill:var(--ink);font-size:19px;font-weight:900;text-anchor:middle}
+& .um-edge .um-glow,& .um-glow{fill:var(--hot);stroke:none;opacity:.4;transform-box:fill-box;transform-origin:center;animation:um-pulse 1.5s ease-out infinite}
 & .um-sel .um-ring,& .um-node:focus-visible .um-ring{stroke-width:4}
-& .um-sel .um-ring{stroke:var(--ink)}& .um-gap.um-sel .um-ring{stroke:var(--red)}
+& .um-sel .um-ring{stroke:var(--ink)}
 & .um-sel .um-line,& .um-edge:focus-visible .um-line{stroke-width:4}
 & .um-sel .um-name{text-decoration:underline;text-underline-offset:3px}
 & .um-tools{margin-bottom:14px}
@@ -37,7 +40,7 @@ position:relative;height:100%;width:100%;overflow:auto;container-type:inline-siz
 & h2,& h3{width:fit-content;max-width:100%}
 & h3{background:linear-gradient(transparent 58%,var(--marker) 58% 92%,transparent 92%);padding:0 5px;margin-left:-3px}
 & .um-detail > h2{text-decoration:underline wavy var(--pencil) 1px;text-underline-offset:7px;margin-bottom:14px}
-& .um-detail > .um-mute:first-child{width:fit-content;border:1.5px solid var(--ink);border-radius:var(--wobble);padding:0 10px;color:var(--ink);transform:rotate(-1.5deg);margin-bottom:6px}
+& .um-detail > .um-now + .um-mute{width:fit-content;border:1.5px solid var(--ink);border-radius:var(--wobble);padding:0 10px;color:var(--ink);transform:rotate(-1.5deg);margin-bottom:6px}
 & button,& textarea{font:inherit;color:inherit}
 & button{background:transparent;border:1.8px solid var(--ink);border-radius:var(--wobble);padding:5px 15px;min-height:36px;cursor:pointer;transition:transform .12s ease-out}
 & button:hover{background:#fff6bf}& button:active{transform:scale(.97)}& button:disabled{opacity:.35;cursor:default}
@@ -67,6 +70,14 @@ position:relative;height:100%;width:100%;overflow:auto;container-type:inline-siz
 & .um-chip.um-on span{background:var(--marker)}& .um-chip.um-off span{border-style:dashed;color:var(--mute)}
 & .um-task{position:relative;border:1.8px solid var(--ink);border-radius:var(--sheet);padding:20px 16px 8px;margin:16px 0;background:var(--bg)}
 & .um-task::before{content:"";position:absolute;top:-10px;left:22px;width:76px;height:19px;background:rgb(255 221 51/.6);transform:rotate(-3deg)}
+& .um-quest{margin:12px 0 22px;border-width:2.2px}& .um-quest::before{background:rgb(255 154 208/.75)}
+& .um-quest p{margin:0 0 4px}& .um-said{border-left:3px solid var(--ink);padding-left:10px;margin:0 0 12px!important}
+& .um-asks{font-weight:700;margin:14px 0 6px!important}& .um-quest .um-text{margin-bottom:8px}
+& .um-go{background:var(--hot);border-color:var(--ink);color:var(--ink);font-weight:700;min-height:30px;padding:1px 11px;margin-left:6px;font-size:14px}& .um-go:hover{background:#ffb5dd}
+& .um-change{border-bottom:1px dashed var(--pencil);padding:9px 2px}& .um-change p{margin:2px 0}& .um-change small{color:var(--mute)}
+& .um-change s{color:#8a5a56;text-decoration-color:var(--red);text-decoration-thickness:1.5px}
+& .um-change mark{color:inherit;background:linear-gradient(transparent 12%,var(--marker) 12% 88%,transparent 88%);padding:0 4px;font-weight:700;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+& .um-now:not(:empty){margin-bottom:22px}
 & .um-verdict{margin-top:10px}
 & .um-lab.um-ok{background:#fff6bf}& .um-lab.um-bad{border-color:var(--red);border-style:dashed;color:var(--red)}
 & .um-rc{border-bottom:1px dashed var(--pencil);padding:11px 6px;cursor:pointer}
@@ -90,8 +101,11 @@ position:relative;height:100%;width:100%;overflow:auto;container-type:inline-siz
 & .uf-station{outline:none}& .uf-open{cursor:pointer}& .uf-open:focus-visible > text{text-decoration:underline}
 & .uf-sketch{opacity:.62}
 & .um-card{width:min(420px,100%);background:var(--bg);border:2px solid var(--ink);border-radius:var(--sheet);padding:20px;text-align:center}
-& h1,& h2,& h3,& .um-node .um-name,& .um-detail > .um-mute:first-child,& .um-task > b,& .um-card > b{font-family:"Um Hand",system-ui,sans-serif;font-weight:700}
+& h1,& h2,& h3,& .um-node .um-name,& .um-detail > .um-now + .um-mute,& .um-task > b,& .um-card > b{font-family:"Um Hand",system-ui,sans-serif;font-weight:700}
 & h1{font-size:28px}& h2{font-size:26px}& h3{font-size:21px}& .um-node .um-name{font-size:19px}
-& .um-detail > .um-mute:first-child{font-size:17px}& .um-task > b,& .um-card > b{font-size:20px}
+& .um-detail > .um-now + .um-mute{font-size:17px}& .um-task > b,& .um-card > b{font-size:20px}
 & .um-card h2{margin-inline:auto}& .um-card svg{max-height:60vh;margin:8px 0}
-}`;
+}
+@keyframes um-bob{50%{transform:translateY(-4px)}}
+@keyframes um-pulse{from{opacity:.55;transform:scale(.7)}to{opacity:0;transform:scale(1.75)}}
+@media (prefers-reduced-motion:reduce){.um .um-gap .um-bang,.um .um-glow{animation:none}}`;

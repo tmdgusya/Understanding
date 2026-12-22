@@ -123,7 +123,21 @@ export const DATA_BYTES_MAX = 512 * 1024;
 /** How far the agent saw a learner understand a concept or link, from their own words. */
 export const Level = oneOf("gap", "explained", "applied");
 
-/** The learner's data: `ok:<id>` (quiz passed), `v:<id>` (the agent's verdict), `note:<id>`, `c:`/`r:<comment>`. */
+/**
+ * The agent's judgement of a concept (node id) or link (`from-to`). `quote`: the learner's own words it rests on. A gap is
+ * a guess shown as a quest on the map: `note` is what they seem to believe, `explain` the missing step, `question` what
+ * tells whether the guess is right.
+ */
+export const VERDICT_FIELDS = {
+	id: str({ min: 1, max: 81 }),
+	level: Level,
+	note: str({ max: 1_000 }),
+	quote: opt(str({ max: 1_000 })),
+	explain: opt(str({ max: 2_000 })),
+	question: opt(str({ max: 600 })),
+};
+
+/** The learner's data: `ok:<id>` (quiz passed), `v:<id>` (the agent's verdict), `h:<id>` (guesses that were settled: before and after), `note:<id>`, `c:`/`r:<comment>`. */
 // Cast: what reaches it is JSON only (the wire carries nothing else), which `unknown()` doesn't say.
 export const MapData = map(unknown() as Schema<JsonValue>);
 export type MapData = Static<typeof MapData>;
@@ -133,7 +147,7 @@ export const SendArgs = obj({ json: str({ min: 1, max: 16 * 1024 }), requestId: 
 export const MapView = understandingMapPlugin.view("map");
 
 export const MapKind = understandingMapPlugin.thing("map", {
-	version: 2,
+	version: 3,
 	make: { atLeast: editor },
 	state: { spec: MapSpec, data: MapData, pipeline: union([Pipeline, nul()]) },
 	methods: {
@@ -144,7 +158,7 @@ export const MapKind = understandingMapPlugin.thing("map", {
 		/** Sets keys of the learner's data; a `null` value removes its key. */
 		change: method(obj({ set: map(unknown() as Schema<JsonValue>) })),
 		/** Records the agent's judgement of a concept (node id) or link (`from-to`). */
-		assess: method(obj({ id: str({ min: 1, max: 81 }), level: Level, note: str({ max: 1_000 }) })),
+		assess: method(obj(VERDICT_FIELDS)),
 		/** Sends a learner's question or explanation to the agent of the session the map lives in. */
 		send: method(SendArgs, nul()),
 	},

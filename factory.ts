@@ -341,9 +341,8 @@ export function factory(
 			path(g, `M${-hw / 2} ${hy}L${hw / 2} ${hy - 4}L${hw / 2 - 3} ${hy + 12}L${-hw / 2 + 3} ${hy + 15}Z`, "uf-hl"),
 		);
 		const note = G(g, { class: "uf-note" });
-		rect(note, 62, -118, 34, 30, 3, "fill:#ffd9d4;stroke:#c9261c");
-		const bang = txt(note, 79, -102, "?", 24);
-		bang.style.fill = "#c9261c";
+		rect(note, 62, -118, 34, 32, 3, "fill:#ff9ad0");
+		txt(note, 79, -101, "!", 26);
 		if (s.node) {
 			const id = s.node;
 			g.classList.add("uf-open");

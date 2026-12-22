@@ -24,7 +24,7 @@ import {
 	thingTools,
 	WORKSPACE_FROM,
 } from "@earendil-works/pi-roam/v1/worker/harness";
-import { Level, MapData, MapEdge, MapId, MapKind, MapNode, MapSpec, Pipeline } from "./contract.ts";
+import { MapData, MapEdge, MapId, MapKind, MapNode, MapSpec, Pipeline, VERDICT_FIELDS } from "./contract.ts";
 
 const OPEN = agentTool(Workspace.name, "open");
 const FROM = `\`map\` from ${agentTool(Workspace.name, "things")} or a make's answer`;
@@ -49,14 +49,21 @@ The whole process as a factory (the pipeline tool, or make's \`pipeline\`)
 Teaching
 - Ask one question at a time. From the answer, find where exactly the learner is stuck, say so, and fix that step only.
 - When a background concept is missing, add it as a node with its edge (upsert). When a sentence is unclear, rewrite it.
-- The learner's sends arrive as <map-send> messages: "comment" (a highlighted quote and question: answer it with reply using its commentId, and in the chat), "check-understanding" and "practice" (their words or work: say what is right first, then the one missing link, then assess), "expand" (grow the map from nodeId), "new-map" (make a new map). They are that person's words.
+- The learner's sends arrive as <map-send> messages: "comment" (a highlighted quote and question: answer it with reply using its commentId, and in the chat), "quest" (their answer to a "!"), "not-what-i-meant" (your guess was wrong), "check-understanding" and "practice" (their words or work: say what is right first, then the one missing link, then assess), "expand" (grow the map from nodeId), "new-map" (make a new map). They are that person's words.
 - Progress, notes and comments are in read's data.
 
 Checking understanding (the most important part)
 - Recognising is not understanding: a passed quiz is only "ok". Record a verdict with assess only from the learner's own words or work, in chat or sent from the map.
-- "explained": they give the mechanism and why, without copying your sentences. "applied": they use it correctly on a case the map and you never showed. "gap": name the one misunderstanding in the note.
+- "explained": they give the mechanism and why, without copying your sentences. "applied": they use it correctly on a case the map and you never showed. Give their words as quote both times.
 - "Got it" or repeating your words is not evidence. Ask a new situation ("what happens if...") before "applied", and re-check an earlier concept now and then while teaching later ones.
-- A wrong answer is information: find the belief behind it, teach that step another way, check again.
+
+Finding where they are stuck
+- A wrong answer usually makes sense to the person who gave it. Ask yourself what they would have to believe for it to be reasonable, and take the smallest belief that explains all they have said.
+- Look at what they never mention and at the reasons they give, not only at whether the answer is right. A right answer can rest on a wrong reason.
+- It may be a slip (the rest of what they said contradicts it: let them look again, no quest) or your own explanation (a word you never explained: fix the text).
+- When you think you see it, assess the concept as "gap" at once, in the middle of the conversation too. A "!" appears there on the map, and opens as a card: their words (quote), your guess (note), the missing step (explain) and a question. Word the guess as a guess ("You seem to read temperature as certainty"). The question is a new, concrete case that someone with the wrong belief and someone with the right one would answer differently. At most two open at a time; take the one the others depend on.
+- Then ask the question in the conversation, before explaining. If they answer there or send "quest" from the map, judge it: assess again with their new words as quote. What they said before and after is kept in the notebook by itself; never ask them to write a reflection.
+- "not-what-i-meant": they reject your guess and the "!" is gone. Take their word, ask what they meant, don't put the same guess back.
 
 Growing the map
 - "expand" sends and questions that go beyond a node: add linked concepts with upsert, each with its why-link to what they already know. Do not add what they did not need or ask for.`;
@@ -176,8 +183,8 @@ function reply() {
 function assess() {
 	return defineTool({
 		name: "assess",
-		description: `Records how far the learner understands a concept (node id) or link (\`from-to\`) in a map (${FROM}), from their own words or work. The note is shown to them.`,
-		parameters: obj({ map: MapId, id: str({ min: 1, max: 81 }), level: Level, note: str({ max: 1_000 }) }),
+		description: `Records how far the learner understands a concept (node id) or link (\`from-to\`) in a map (${FROM}), from their own words or work, shown to them. \`quote\`: their exact words it rests on. With level gap it is a quest on the map: \`note\` your guess at what they believe, \`explain\` the missing step, \`question\` a new case that tells whether the guess is right.`,
+		parameters: obj({ map: MapId, ...VERDICT_FIELDS }),
 		structuredOutputSchema: obj({ ok: bool() }),
 		execute: async ({ map: mapId, ...verdict }, _api, context) => {
 			await chord(async (ctx) => (await getThingWith(MapKind, mapId, "write", ctx)).assess(verdict, ctx), context);

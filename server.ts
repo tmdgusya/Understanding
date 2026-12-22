@@ -47,8 +47,10 @@ export default defineFacet((host) => {
 					await data.update((before) => {
 						const after = { ...before };
 						for (const [key, value] of Object.entries(set)) {
-							if (!/^(ok|note|c|r):[A-Za-z0-9_-]{1,80}$/.test(key))
-								throw invalid("args", `understanding-map: key ${key}`);
+							// A learner may take back a guess about them and a kept change, never write one.
+							const own = /^(ok|note|c|r):[A-Za-z0-9_-]{1,80}$/.test(key);
+							const back = value === null && /^(v|h):[A-Za-z0-9_-]{1,81}$/.test(key);
+							if (!own && !back) throw invalid("args", `understanding-map: key ${key}`);
 							if (value === null) delete after[key];
 							else after[key] = value;
 						}
@@ -61,12 +63,25 @@ export default defineFacet((host) => {
 					}, ctx);
 					return null;
 				},
-				assess: async ({ id, level, note }, ctx) => {
+				assess: async ({ id, ...verdict }, ctx) => {
 					const { nodes, edges } = await until(spec.value, () => true, ctx);
 					if (!nodes.some((n) => n.id === id) && !edges.some((e) => `${e.from}-${e.to}` === id)) {
 						throw invalid("args", `understanding-map: no concept or link "${id}"`);
 					}
-					await data.update((before) => ({ ...before, [`v:${id}`]: { level, note, at: Date.now() } }), ctx);
+					await data.update((before) => {
+						const at = Date.now();
+						const after = { ...before, [`v:${id}`]: { ...verdict, at } };
+						const was = before[`v:${id}`] as { level?: string; note?: string; quote?: string } | undefined;
+						// A gap that closed stays in the notebook: what they said then and now, in their own words.
+						if (was?.level === "gap" && was.quote && verdict.level !== "gap" && verdict.quote) {
+							const kept = before[`h:${id}`];
+							after[`h:${id}`] = [
+								...(Array.isArray(kept) ? kept : []),
+								{ before: was.quote, guess: was.note ?? "", after: verdict.quote, at },
+							].slice(-20);
+						}
+						return after;
+					}, ctx);
 					return null;
 				},
 				send: (args, ctx) => sent({ host: runtime.value.host, workspace, map: thing, given, place }, args, ctx),
