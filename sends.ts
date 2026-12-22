@@ -1,8 +1,17 @@
 // A learner's send: delivered to the main agent of the session the map lives in, as that person's message. Adapted from
 // Pi Roam's html-widgets plugin: the sender is the call's principal, and their Send on the agent is held meanwhile.
 import {
-	type Ctx, forbidden, type Host, invalid, type KindName, type PiRoamPrincipal, sessionOf, until, type Watchable,
-	type WorkspaceId, withAbortSignal,
+	type Ctx,
+	forbidden,
+	type Host,
+	invalid,
+	type KindName,
+	type PiRoamPrincipal,
+	sessionOf,
+	until,
+	type Watchable,
+	type WorkspaceId,
+	withAbortSignal,
 } from "@earendil-works/pi-roam/v1";
 import { callerKey, SessionAccess } from "@earendil-works/pi-roam/v1/server";
 import { SessionControl, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";

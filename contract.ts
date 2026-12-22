@@ -1,8 +1,25 @@
 // The understanding map kind: a topic as atomic concepts (nodes) and the links between them (edges), with a learner's
 // progress, notes and comments beside it. Data only: every facet imports it.
 import {
-	arr, editor, type IdOf, int, type JsonValue, map, method, nul, num, obj, oneOf, opt, participant, type Schema, str, union, unknown, viewer,
+	arr,
+	editor,
+	type IdOf,
+	int,
+	type JsonValue,
+	map,
+	method,
+	nul,
+	num,
+	obj,
+	oneOf,
+	opt,
+	participant,
+	type Schema,
 	type Static,
+	str,
+	union,
+	unknown,
+	viewer,
 } from "@earendil-works/pi-roam/v1";
 import { messages } from "./messages.ts";
 import { understandingMapPlugin } from "./plugin.ts";
@@ -47,9 +64,7 @@ export const MapNode = obj({
 	example: opt(Short),
 	lab: opt(Lab),
 	/** Hands-on tasks: the learner does something and answers in their own words; the agent judges. */
-	practice: opt(
-		arr(obj({ title: Short, task: Long, lookFor: Long }), { min: 1, max: 4 }),
-	),
+	practice: opt(arr(obj({ title: Short, task: Long, lookFor: Long }), { min: 1, max: 4 })),
 	quiz: opt(
 		obj({
 			question: Long,
@@ -85,7 +100,9 @@ export const Station = obj({
 	pieces: opt(arr(obj({ text: str({ min: 1, max: 20 }), tag: opt(str({ max: 6 })) }), { min: 1, max: 4 })),
 	cards: opt(arr(str({ min: 1, max: 10 }), { min: 1, max: 4 })),
 	after: opt(str({ max: 10 })),
-	candidates: opt(arr(obj({ label: str({ min: 1, max: 12 }), score: num({ min: -20, max: 20 }) }), { min: 2, max: 5 })),
+	candidates: opt(
+		arr(obj({ label: str({ min: 1, max: 12 }), score: num({ min: -20, max: 20 }) }), { min: 2, max: 5 }),
+	),
 	output: opt(str({ min: 1, max: 20 })),
 });
 
@@ -132,8 +149,16 @@ export const MapKind = understandingMapPlugin.thing("map", {
 		send: method(SendArgs, nul()),
 	},
 	ticks: {
-		read: { label: messages.message("tickRead"), gives: ["spec", "data", "pipeline", "change", "send"], atLeast: viewer },
-		write: { label: messages.message("tickWrite"), gives: ["read", "replace", "setPipeline", "assess"], atLeast: participant },
+		read: {
+			label: messages.message("tickRead"),
+			gives: ["spec", "data", "pipeline", "change", "send"],
+			atLeast: viewer,
+		},
+		write: {
+			label: messages.message("tickWrite"),
+			gives: ["read", "replace", "setPipeline", "assess"],
+			atLeast: participant,
+		},
 	},
 	input: obj({ spec: opt(MapSpec), pipeline: opt(Pipeline) }),
 });

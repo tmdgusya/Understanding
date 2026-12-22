@@ -4,8 +4,5 @@
 	"version": "0.1.0",
 	"title": "Understanding",
 	"description": "Learn a topic as a map of atomic concepts and the links between them: the agent writes the map, you explore it, answer, comment on the text and recap, and the agent fills the gaps it finds.",
-	"requires": [
-		"pi.harness",
-		"pi.sign-in"
-	]
+	"requires": ["pi.harness", "pi.sign-in"]
 }

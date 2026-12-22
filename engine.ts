@@ -3,15 +3,19 @@
 import type { MapData, MapEdge, MapNode, MapSpec, Pipeline } from "./contract.ts";
 import { factory } from "./factory.ts";
 import { hand } from "./font.ts";
-import { en } from "./words.ts";
 import { css } from "./style.ts";
+import { en } from "./words.ts";
 
 let lettered = false;
 /** Adds the handwriting face once per page. Without it the headings keep the page's face. */
 function letter() {
 	if (lettered) return;
 	lettered = true;
-	const face = new FontFace("Um Hand", Uint8Array.from(atob(hand), (c) => c.charCodeAt(0)), { weight: "700" });
+	const face = new FontFace(
+		"Um Hand",
+		Uint8Array.from(atob(hand), (c) => c.charCodeAt(0)),
+		{ weight: "700" },
+	);
 	document.fonts.add(face);
 	face.load().catch(() => {
 		lettered = false;
@@ -44,10 +48,20 @@ function svg(tag: string, attrs: Attrs = {}, ...kids: (Node | string)[]) {
 }
 const pct = (x: number) => `${(x * 100).toFixed(x < 0.0995 ? 1 : 0)}%`;
 const bars = (items: { label: string; value: number }[]) =>
-	el("div", {}, ...items.map((b) => {
-		const fill = el("i", { css: `width:${b.value * 100}%` });
-		return el("div", { class: "um-bar" }, el("span", {}, b.label), el("div", {}, fill), el("span", {}, pct(b.value)));
-	}));
+	el(
+		"div",
+		{},
+		...items.map((b) => {
+			const fill = el("i", { css: `width:${b.value * 100}%` });
+			return el(
+				"div",
+				{ class: "um-bar" },
+				el("span", {}, b.label),
+				el("div", {}, fill),
+				el("span", {}, pct(b.value)),
+			);
+		}),
+	);
 
 let uid = 0;
 
@@ -98,8 +112,14 @@ export function mount(host: HTMLElement, io: Io): Engine {
 	const status = el("div", { class: "um-mute" });
 	const sendComment = el("button", { class: "um-pri" }, t("Pi에게 보내기"));
 	const cancel = el("button", {}, t("취소"));
-	const form = el("div", { class: "um-form", role: "dialog" }, quote, input,
-		el("div", { class: "um-row" }, sendComment, cancel), status);
+	const form = el(
+		"div",
+		{ class: "um-form", role: "dialog" },
+		quote,
+		input,
+		el("div", { class: "um-row" }, sendComment, cancel),
+		status,
+	);
 	const relabel = () => {
 		pop.textContent = t("코멘트 달기");
 		input.placeholder = t("무엇이 궁금하거나 헷갈리나요?");
@@ -109,8 +129,13 @@ export function mount(host: HTMLElement, io: Io): Engine {
 	};
 	pop.hidden = true;
 	form.hidden = true;
-	const root = el("div", { class: "um" },
-		el("main", {}, el("header", {}, heading, progress), mapbox, detail), pop, form);
+	const root = el(
+		"div",
+		{ class: "um" },
+		el("main", {}, el("header", {}, heading, progress), mapbox, detail),
+		pop,
+		form,
+	);
 	host.append(root);
 
 	const node = (id: string) => spec.nodes.find((n) => n.id === id);
@@ -118,7 +143,11 @@ export function mount(host: HTMLElement, io: Io): Engine {
 	const edge = (id: string) => spec.edges.find((e) => edgeId(e) === id);
 	const name = (id: string) => {
 		const e = edge(id);
-		return id === "recap" ? t("전체 과정") : e ? `${node(e.from)?.title} → ${node(e.to)?.title}` : (node(id)?.title ?? id);
+		return id === "recap"
+			? t("전체 과정")
+			: e
+				? `${node(e.from)?.title} → ${node(e.to)?.title}`
+				: (node(id)?.title ?? id);
 	};
 	type Verdict = { level: "gap" | "explained" | "applied"; note: string };
 	const verdict = (id: string) => data[`v:${id}`] as Verdict | undefined;
@@ -126,9 +155,10 @@ export function mount(host: HTMLElement, io: Io): Engine {
 	const done = (id: string) => ["explained", "applied"].includes(verdict(id)?.level ?? "");
 	const tried = (id: string) => data[`ok:${id}`] === true;
 	const LEVEL = { gap: "빈틈 있음", explained: "설명 확인됨", applied: "적용 확인됨" };
-	const save = (set: Record<string, unknown>) => io.change(set).catch((error: Error) => {
-		progress.textContent = t("저장하지 못했어요. {}", error.message);
-	});
+	const save = (set: Record<string, unknown>) =>
+		io.change(set).catch((error: Error) => {
+			progress.textContent = t("저장하지 못했어요. {}", error.message);
+		});
 	const reveal = () => detail.scrollIntoView({ block: "start" });
 
 	async function ask(value: Record<string, unknown>, out: HTMLElement, button: HTMLButtonElement) {
@@ -148,33 +178,69 @@ export function mount(host: HTMLElement, io: Io): Engine {
 		box.value = String(data[`note:${id}`] ?? "");
 		box.onchange = () => save({ [`note:${id}`]: box.value });
 		const out = el("div", { class: "um-mute" });
-		const button = el("button", { onclick: () => {
-			if (!box.value.trim()) {
-				out.textContent = t("먼저 한 문장이라도 적어 주세요.");
-				return;
-			}
-			void ask({ type: "check-understanding", id, about: name(id), myExplanation: box.value.trim() }, out, button);
-		} }, t("Pi에게 확인받기"));
+		const button = el(
+			"button",
+			{
+				onclick: () => {
+					if (!box.value.trim()) {
+						out.textContent = t("먼저 한 문장이라도 적어 주세요.");
+						return;
+					}
+					void ask(
+						{ type: "check-understanding", id, about: name(id), myExplanation: box.value.trim() },
+						out,
+						button,
+					);
+				},
+			},
+			t("Pi에게 확인받기"),
+		);
 		return el("div", {}, box, el("div", { class: "um-row" }, button), out);
 	}
 
 	function practice(n: MapNode) {
-		return el("div", {}, el("h3", {}, t("실습: 직접 써먹기")), ...(n.practice ?? []).map((p, i) => {
-			const key = `${n.id}_p${i}`;
-			const box = el("textarea", { "aria-label": p.title, placeholder: t("해 본 결과나 생각을 적어 주세요"), "data-note": key });
-			box.value = String(data[`note:${key}`] ?? "");
-			box.onchange = () => save({ [`note:${key}`]: box.value });
-			const out = el("div", { class: "um-mute" });
-			const button = el("button", { onclick: () => {
-				if (!box.value.trim()) {
-					out.textContent = t("먼저 답을 적어 주세요.");
-					return;
-				}
-				void ask({ type: "practice", id: n.id, about: n.title, task: p.task, myExplanation: box.value.trim() }, out, button);
-			} }, t("Pi에게 확인받기"));
-			return el("div", { class: "um-task" }, el("b", {}, p.title), el("p", { class: "um-text" }, p.task), box,
-				el("div", { class: "um-row" }, button), out);
-		}));
+		return el(
+			"div",
+			{},
+			el("h3", {}, t("실습: 직접 써먹기")),
+			...(n.practice ?? []).map((p, i) => {
+				const key = `${n.id}_p${i}`;
+				const box = el("textarea", {
+					"aria-label": p.title,
+					placeholder: t("해 본 결과나 생각을 적어 주세요"),
+					"data-note": key,
+				});
+				box.value = String(data[`note:${key}`] ?? "");
+				box.onchange = () => save({ [`note:${key}`]: box.value });
+				const out = el("div", { class: "um-mute" });
+				const button = el(
+					"button",
+					{
+						onclick: () => {
+							if (!box.value.trim()) {
+								out.textContent = t("먼저 답을 적어 주세요.");
+								return;
+							}
+							void ask(
+								{ type: "practice", id: n.id, about: n.title, task: p.task, myExplanation: box.value.trim() },
+								out,
+								button,
+							);
+						},
+					},
+					t("Pi에게 확인받기"),
+				);
+				return el(
+					"div",
+					{ class: "um-task" },
+					el("b", {}, p.title),
+					el("p", { class: "um-text" }, p.task),
+					box,
+					el("div", { class: "um-row" }, button),
+					out,
+				);
+			}),
+		);
 	}
 
 	// ── the map: a notebook page ──
@@ -193,7 +259,10 @@ export function mount(host: HTMLElement, io: Io): Engine {
 		const p = { x: a.x + (dx / length) * from, y: a.y + (dy / length) * from };
 		const q = { x: b.x - (dx / length) * to, y: b.y - (dy / length) * to };
 		const c = { x: (p.x + q.x) / 2 + dy * 0.1, y: (p.y + q.y) / 2 - dx * 0.1 };
-		return { d: `M${p.x} ${p.y}Q${c.x} ${c.y} ${q.x} ${q.y}`, mid: { x: (p.x + 2 * c.x + q.x) / 4, y: (p.y + 2 * c.y + q.y) / 4 } };
+		return {
+			d: `M${p.x} ${p.y}Q${c.x} ${c.y} ${q.x} ${q.y}`,
+			mid: { x: (p.x + 2 * c.x + q.x) / 4, y: (p.y + 2 * c.y + q.y) / 4 },
+		};
 	};
 
 	function drawMap() {
@@ -207,8 +276,26 @@ export function mount(host: HTMLElement, io: Io): Engine {
 		};
 		picture = svg("svg", { viewBox: `0 0 380 ${108 + rows * 108}`, role: "group", "aria-label": t("개념 지도") });
 		const arrow = `um-arrow-${uid}`;
-		picture.append(svg("defs", {}, svg("marker", { id: arrow, viewBox: "0 0 8 8", refX: 6, refY: 4, markerWidth: 9,
-			markerHeight: 9, markerUnits: "userSpaceOnUse", orient: "auto" }, svg("path", { d: "M1 0.5L7 4L1 7.5" }))));
+		picture.append(
+			svg(
+				"defs",
+				{},
+				svg(
+					"marker",
+					{
+						id: arrow,
+						viewBox: "0 0 8 8",
+						refX: 6,
+						refY: 4,
+						markerWidth: 9,
+						markerHeight: 9,
+						markerUnits: "userSpaceOnUse",
+						orient: "auto",
+					},
+					svg("path", { d: "M1 0.5L7 4L1 7.5" }),
+				),
+			),
+		);
 		const press = (g: SVGElement, id: string) => {
 			g.addEventListener("click", () => open(id));
 			g.addEventListener("keydown", (e) => {
@@ -224,29 +311,70 @@ export function mount(host: HTMLElement, io: Io): Engine {
 		for (const e of spec.edges) {
 			const { d, mid } = curve(at(node(e.from)!), at(node(e.to)!));
 			const line = svg("path", { class: "um-line", d, "marker-end": `url(#${arrow})` });
-			press(svg("g", { class: "um-edge", tabindex: 0, role: "button", "aria-label": t("연결: {}", name(edgeId(e))) },
-				line, svg("circle", { cx: mid.x, cy: mid.y, r: 10 }), svg("text", { x: mid.x, y: mid.y + 4.5 }, "?")), edgeId(e));
+			press(
+				svg(
+					"g",
+					{ class: "um-edge", tabindex: 0, role: "button", "aria-label": t("연결: {}", name(edgeId(e))) },
+					line,
+					svg("circle", { cx: mid.x, cy: mid.y, r: 10 }),
+					svg("text", { x: mid.x, y: mid.y + 4.5 }, "?"),
+				),
+				edgeId(e),
+			);
 			parts.set(edgeId(e), { line });
 		}
 		spec.nodes.forEach((n, i) => {
 			const { x, y } = at(n);
-			const hl = svg("path", { class: "um-hl", d: `M${x - 44} ${y + 27}Q${x} ${y + 21} ${x + 45} ${y + 25}L${x + 43} ${y + 42}Q${x} ${y + 39} ${x - 43} ${y + 45}Z` });
-			const ring = svg("path", { class: "um-ring", d: `M${x - 19} ${y - 3}C${x - 19} ${y - 24} ${x + 23} ${y - 23} ${x + 20} ${y + 1}C${x + 18} ${y + 21} ${x - 20} ${y + 21} ${x - 21} ${y + 1}C${x - 21} ${y - 9} ${x - 12} ${y - 18} ${x - 2} ${y - 19}` });
+			const hl = svg("path", {
+				class: "um-hl",
+				d: `M${x - 44} ${y + 27}Q${x} ${y + 21} ${x + 45} ${y + 25}L${x + 43} ${y + 42}Q${x} ${y + 39} ${x - 43} ${y + 45}Z`,
+			});
+			const ring = svg("path", {
+				class: "um-ring",
+				d: `M${x - 19} ${y - 3}C${x - 19} ${y - 24} ${x + 23} ${y - 23} ${x + 20} ${y + 1}C${x + 18} ${y + 21} ${x - 20} ${y + 21} ${x - 21} ${y + 1}C${x - 21} ${y - 9} ${x - 12} ${y - 18} ${x - 2} ${y - 19}`,
+			});
 			const tick = svg("path", { class: "um-tick", d: `M${x - 8} ${y}l6 7l12 -15` });
-			press(svg("g", { class: "um-node", tabindex: 0, role: "button", "aria-label": t("개념: {}", n.title) },
-				svg("rect", { class: "um-hit", x: x - 46, y: y - 24, width: 92, height: 72 }), hl, ring, tick,
-				svg("text", { class: "um-no", x: x - 29, y: y - 13 }, String(i + 1)),
-				svg("text", { class: "um-name", x, y: y + 38 }, n.title)), n.id);
+			press(
+				svg(
+					"g",
+					{ class: "um-node", tabindex: 0, role: "button", "aria-label": t("개념: {}", n.title) },
+					svg("rect", { class: "um-hit", x: x - 46, y: y - 24, width: 92, height: 72 }),
+					hl,
+					ring,
+					tick,
+					svg("text", { class: "um-no", x: x - 29, y: y - 13 }, String(i + 1)),
+					svg("text", { class: "um-name", x, y: y + 38 }, n.title),
+				),
+				n.id,
+			);
 			parts.set(n.id, { ring, hl, tick });
 		});
 		mapbox.replaceChildren(
-			el("div", { class: "um-row um-tools" },
-				el("button", { class: "um-pri", onclick: () => { open("recap"); reveal(); } }, t("전체 복습")),
+			el(
+				"div",
+				{ class: "um-row um-tools" },
+				el(
+					"button",
+					{
+						class: "um-pri",
+						onclick: () => {
+							open("recap");
+							reveal();
+						},
+					},
+					t("전체 복습"),
+				),
 				el("button", { onclick: replay }, t("노트 다시 그리기")),
 				el("button", { onclick: share }, t("공유 카드")),
-				...(pipeline ? [el("button", { class: "um-watch", onclick: () => watch() }, t("공장 보기"))] : [])),
+				...(pipeline ? [el("button", { class: "um-watch", onclick: () => watch() }, t("공장 보기"))] : []),
+			),
 			picture,
-			el("div", { class: "um-mute" }, t("형광펜은 내 말로 확인받은 것, 연필 점선은 퀴즈만 통과, 빨간 펜은 빈틈이에요.")));
+			el(
+				"div",
+				{ class: "um-mute" },
+				t("형광펜은 내 말로 확인받은 것, 연필 점선은 퀴즈만 통과, 빨간 펜은 빈틈이에요."),
+			),
+		);
 	}
 
 	// ── ink: proof drawn by hand, the concept first and then the links that reach it ──
@@ -257,11 +385,16 @@ export function mount(host: HTMLElement, io: Io): Engine {
 	const stroke = (e: Element | undefined, duration: number, delay: number) => {
 		if (!e) return;
 		const length = (e as SVGPathElement).getTotalLength();
-		move(e, [
-			{ strokeDasharray: `${length}`, strokeDashoffset: length, opacity: 0 },
-			{ opacity: 1, offset: 0.01 },
-			{ strokeDasharray: `${length}`, strokeDashoffset: 0, opacity: 1 },
-		], duration, delay);
+		move(
+			e,
+			[
+				{ strokeDasharray: `${length}`, strokeDashoffset: length, opacity: 0 },
+				{ opacity: 1, offset: 0.01 },
+				{ strokeDasharray: `${length}`, strokeDashoffset: 0, opacity: 1 },
+			],
+			duration,
+			delay,
+		);
 	};
 	function ink(id: string, delay: number) {
 		const p = parts.get(id);
@@ -293,9 +426,14 @@ export function mount(host: HTMLElement, io: Io): Engine {
 	}
 	function share() {
 		const page = picture.cloneNode(true) as SVGElement;
-		const card = el("div", { class: "um-card" }, el("h2", {}, spec.title), page,
+		const card = el(
+			"div",
+			{ class: "um-card" },
+			el("h2", {}, spec.title),
+			page,
 			el("b", {}, t("증명한 개념 {} / {}", spec.nodes.filter((n) => done(n.id)).length, spec.nodes.length)),
-			el("div", { class: "um-mute" }, t("퀴즈가 아니라 내 설명으로 확인받았어요")));
+			el("div", { class: "um-mute" }, t("퀴즈가 아니라 내 설명으로 확인받았어요")),
+		);
 		const veil = el("div", { class: "um-veil", onclick: () => veil.remove() }, card);
 		root.append(veil);
 	}
@@ -311,11 +449,16 @@ export function mount(host: HTMLElement, io: Io): Engine {
 		let last = 0;
 		let frame = 0;
 		const mark = (id?: string) => (id && done(id) ? "done" : id && verdict(id)?.level === "gap" ? "gap" : "open");
-		const show = factory(pipeline, mark, (id) => {
-			close();
-			open(id);
-			reveal();
-		}, t);
+		const show = factory(
+			pipeline,
+			mark,
+			(id) => {
+				close();
+				open(id);
+				reveal();
+			},
+			t,
+		);
 		const title = el("b");
 		const text = el("span");
 		const scrub = el("input", { type: "range", min: 0, max: show.end, step: 0.01, "aria-label": t("진행 위치") });
@@ -369,16 +512,37 @@ export function mount(host: HTMLElement, io: Io): Engine {
 			time = show.stop(Math.max(0, show.part(time) - 1));
 			halt();
 		};
-		const camera = el("button", { "aria-pressed": "true", onclick: () => {
-			follow = !follow;
-			camera.setAttribute("aria-pressed", String(follow));
-			draw();
-		} }, t("따라가기"));
-		const fast = el("button", { onclick: () => {
-			speed = speed === 1 ? 3 : speed === 3 ? 6 : 1;
-			fast.textContent = t("{}배속", speed);
-		} }, t("{}배속", 1));
-		const bar = el("div", { class: "um-row" }, play, el("button", { onclick: previous }, t("이전")), el("button", { onclick: next }, t("다음")), camera, fast);
+		const camera = el(
+			"button",
+			{
+				"aria-pressed": "true",
+				onclick: () => {
+					follow = !follow;
+					camera.setAttribute("aria-pressed", String(follow));
+					draw();
+				},
+			},
+			t("따라가기"),
+		);
+		const fast = el(
+			"button",
+			{
+				onclick: () => {
+					speed = speed === 1 ? 3 : speed === 3 ? 6 : 1;
+					fast.textContent = t("{}배속", speed);
+				},
+			},
+			t("{}배속", 1),
+		);
+		const bar = el(
+			"div",
+			{ class: "um-row" },
+			play,
+			el("button", { onclick: previous }, t("이전")),
+			el("button", { onclick: next }, t("다음")),
+			camera,
+			fast,
+		);
 		if (show.heats) {
 			const out = el("output", {}, "1.0");
 			const range = el("input", { type: "range", min: 0.2, max: 3, step: 0.1, value: 1, "aria-label": t("온도") });
@@ -389,17 +553,48 @@ export function mount(host: HTMLElement, io: Io): Engine {
 			};
 			bar.append(el("label", { class: "um-heat" }, t("온도"), range, out));
 		}
-		if (show.draws) bar.append(el("button", { onclick: () => {
-			show.draw();
-			const at = pipeline!.stations.findIndex((s) => s.machine === "wheel") + 1;
-			time = show.stop(at - 1) + 0.3;
-			run(show.stop(at));
-		} }, t("다시 뽑기")));
-		const sheet = el("div", { class: "um-sheet", role: "dialog", "aria-modal": "true", "aria-label": pipeline.title },
-			el("div", { class: "um-sheet-top" }, el("h2", {}, pipeline.title), el("button", { onclick: () => close() }, t("닫기"))),
-			show.svg, el("div", { class: "um-tell", "aria-live": "polite" }, title, text), scrub, bar);
-		const veil = el("div", { class: "um-veil", onclick: (event: Event) => { if (event.target === veil) close(); } }, sheet);
-		veil.onkeydown = (event) => { if (event.key === "Escape") close(); };
+		if (show.draws)
+			bar.append(
+				el(
+					"button",
+					{
+						onclick: () => {
+							show.draw();
+							const at = pipeline!.stations.findIndex((s) => s.machine === "wheel") + 1;
+							time = show.stop(at - 1) + 0.3;
+							run(show.stop(at));
+						},
+					},
+					t("다시 뽑기"),
+				),
+			);
+		const sheet = el(
+			"div",
+			{ class: "um-sheet", role: "dialog", "aria-modal": "true", "aria-label": pipeline.title },
+			el(
+				"div",
+				{ class: "um-sheet-top" },
+				el("h2", {}, pipeline.title),
+				el("button", { onclick: () => close() }, t("닫기")),
+			),
+			show.svg,
+			el("div", { class: "um-tell", "aria-live": "polite" }, title, text),
+			scrub,
+			bar,
+		);
+		const veil = el(
+			"div",
+			{
+				class: "um-veil",
+				onclick: (event: Event) => {
+					if (event.target === veil) close();
+				},
+			},
+			sheet,
+		);
+		veil.onkeydown = (event) => {
+			if (event.key === "Escape") close();
+		};
 		const opener = document.activeElement as HTMLElement | null;
 		function close() {
 			playing = false;
@@ -424,7 +619,7 @@ export function mount(host: HTMLElement, io: Io): Engine {
 		if (of.intro) box.append(el("p", {}, of.intro));
 		const show = (i: number) => {
 			stop();
-			[...tabs.children].forEach((b, j) => b.setAttribute("aria-pressed", String(i === j)));
+			for (const [j, b] of [...tabs.children].entries()) b.setAttribute("aria-pressed", String(i === j));
 			const v = of.variants[i]!;
 			if (of.type === "softmax") softmax(stage, v.candidates!);
 			else steps(stage, v.frames!);
@@ -445,20 +640,32 @@ export function mount(host: HTMLElement, io: Io): Engine {
 		const show = () => {
 			const f = frames[k]!;
 			view.replaceChildren(
-				el("div", { class: "um-chips" }, ...(f.chips ?? []).map((c) =>
-					el("div", { class: `um-chip ${c.tone ? `um-${c.tone}` : ""}` }, el("span", {}, c.text), el("small", {}, c.sub ?? "")))),
+				el(
+					"div",
+					{ class: "um-chips" },
+					...(f.chips ?? []).map((c) =>
+						el(
+							"div",
+							{ class: `um-chip ${c.tone ? `um-${c.tone}` : ""}` },
+							el("span", {}, c.text),
+							el("small", {}, c.sub ?? ""),
+						),
+					),
+				),
 				...(f.bars ? [bars(f.bars)] : []),
 				el("p", { class: "um-say" }, f.caption),
-				el("div", { class: "um-mute" }, `${k + 1} / ${frames.length}`));
+				el("div", { class: "um-mute" }, `${k + 1} / ${frames.length}`),
+			);
 			next.disabled = k === frames.length - 1;
 			play.textContent = playing ? t("멈춤") : next.disabled && k > 0 ? t("다시 재생") : t("재생");
 		};
-		const tick = () => later(1500, () => {
-			k = Math.min(k + 1, frames.length - 1);
-			playing = k < frames.length - 1;
-			show();
-			if (playing) tick();
-		});
+		const tick = () =>
+			later(1500, () => {
+				k = Math.min(k + 1, frames.length - 1);
+				playing = k < frames.length - 1;
+				show();
+				if (playing) tick();
+			});
 		play.onclick = () => {
 			const was = playing;
 			stop();
@@ -475,8 +682,27 @@ export function mount(host: HTMLElement, io: Io): Engine {
 			k++;
 			show();
 		};
-		stage.replaceChildren(view, el("div", { class: "um-row" }, play, next,
-			el("button", { onclick: () => { stop(); playing = false; k = 0; show(); } }, t("처음으로"))));
+		stage.replaceChildren(
+			view,
+			el(
+				"div",
+				{ class: "um-row" },
+				play,
+				next,
+				el(
+					"button",
+					{
+						onclick: () => {
+							stop();
+							playing = false;
+							k = 0;
+							show();
+						},
+					},
+					t("처음으로"),
+				),
+			),
+		);
 		show();
 	}
 
@@ -492,20 +718,36 @@ export function mount(host: HTMLElement, io: Io): Engine {
 			range.value = String(heat);
 			out.replaceChildren(bars(candidates.map((c, i) => ({ label: c.label, value: raw[i]! / sum }))));
 		};
-		range.oninput = () => { stop(); show(Number(range.value)); };
-		const play = el("button", { class: "um-pri", onclick: () => {
+		range.oninput = () => {
 			stop();
-			const keys = [[0, 1], [800, 1], [3300, 0.2], [5000, 0.2], [9500, 3]] as const;
-			const step = (ms: number) => {
-				const i = keys.findIndex((k) => k[0] >= ms);
-				if (i < 0) return show(3);
-				const [x, u] = keys[Math.max(0, i - 1)]!;
-				const [y, v] = keys[i]!;
-				show(y === x ? v : u + ((v - u) * (ms - x)) / (y - x));
-				later(40, () => step(ms + 40));
-			};
-			step(0);
-		} }, t("재생"));
+			show(Number(range.value));
+		};
+		const play = el(
+			"button",
+			{
+				class: "um-pri",
+				onclick: () => {
+					stop();
+					const keys = [
+						[0, 1],
+						[800, 1],
+						[3300, 0.2],
+						[5000, 0.2],
+						[9500, 3],
+					] as const;
+					const step = (ms: number) => {
+						const i = keys.findIndex((k) => k[0] >= ms);
+						if (i < 0) return show(3);
+						const [x, u] = keys[Math.max(0, i - 1)]!;
+						const [y, v] = keys[i]!;
+						show(y === x ? v : u + ((v - u) * (ms - x)) / (y - x));
+						later(40, () => step(ms + 40));
+					};
+					step(0);
+				},
+			},
+			t("재생"),
+		);
 		stage.replaceChildren(label, range, el("div", { class: "um-row" }, play), out);
 		show(1);
 	}
@@ -522,42 +764,79 @@ export function mount(host: HTMLElement, io: Io): Engine {
 		detail.replaceChildren();
 		if (id === "recap") recap();
 		else if (n) {
-			detail.append(el("div", { class: "um-mute" }, n.title), el("h2", {}, n.headline), el("p", { class: "um-text" }, n.body));
+			detail.append(
+				el("div", { class: "um-mute" }, n.title),
+				el("h2", {}, n.headline),
+				el("p", { class: "um-text" }, n.body),
+			);
 			if (n.example) detail.append(el("p", { class: "um-mute" }, t("예: {}", n.example)));
 			if (n.lab) detail.append(el("h3", {}, t("직접 해보기")), lab(n.lab));
 			if (n.quiz) {
 				const quiz = n.quiz;
 				const feedback = el("div", { class: "um-say" });
 				const options = el("div", { class: "um-opts" });
-				options.append(...quiz.options.map((o, i) => {
-					const b = el("button", { onclick: () => {
-						for (const other of options.children) other.className = "";
-						b.className = i === quiz.answer ? "um-ok" : "um-bad";
-						feedback.textContent = (i === quiz.answer ? "" : t("다시 생각해 봐요. ")) + o.feedback;
-						if (i === quiz.answer) {
-							feedback.textContent += t(" 아래 실습이나 내 말로 설명하기로 확인받으면 형광펜이 칠해져요.");
-							void save({ [`ok:${n.id}`]: true });
-						}
-					} }, o.text);
-					return b;
-				}));
+				options.append(
+					...quiz.options.map((o, i) => {
+						const b = el(
+							"button",
+							{
+								onclick: () => {
+									for (const other of options.children) other.className = "";
+									b.className = i === quiz.answer ? "um-ok" : "um-bad";
+									feedback.textContent = (i === quiz.answer ? "" : t("다시 생각해 봐요. ")) + o.feedback;
+									if (i === quiz.answer) {
+										feedback.textContent += t(
+											" 아래 실습이나 내 말로 설명하기로 확인받으면 형광펜이 칠해져요.",
+										);
+										void save({ [`ok:${n.id}`]: true });
+									}
+								},
+							},
+							o.text,
+						);
+						return b;
+					}),
+				);
 				detail.append(el("h3", {}, quiz.question), options, feedback);
 			}
 			if (n.practice) detail.append(practice(n));
 			const out = el("div", { class: "um-mute" });
-			const deeper = el("button", { onclick: () => void ask({ type: "expand", nodeId: n.id, about: n.title }, out, deeper) }, t("더 파고들기"));
-			detail.append(el("h3", {}, t("내 말로 설명하기")), explain(n.id, t("친구에게 설명하듯 적어 보세요")),
-				el("div", { class: "um-verdict" }), next(), el("div", { class: "um-row" }, deeper), out);
+			const deeper = el(
+				"button",
+				{ onclick: () => void ask({ type: "expand", nodeId: n.id, about: n.title }, out, deeper) },
+				t("더 파고들기"),
+			);
+			detail.append(
+				el("h3", {}, t("내 말로 설명하기")),
+				explain(n.id, t("친구에게 설명하듯 적어 보세요")),
+				el("div", { class: "um-verdict" }),
+				next(),
+				el("div", { class: "um-row" }, deeper),
+				out,
+			);
 		} else if (e) {
 			const out = el("div");
-			const show = el("button", { class: "um-pri", onclick: () => {
-				show.disabled = true;
-				out.replaceChildren(el("div", { class: "um-lab" }, el("p", {}, e.answer)));
-				void save({ [`ok:${id}`]: true });
-			} }, t("설명 보기"));
-			detail.append(el("div", { class: "um-mute" }, name(id)), el("h2", { class: "um-text" }, e.question),
-				explain(id, t("답을 보기 전에 짐작해서 적어 보세요")), el("div", { class: "um-row" }, show), out,
-				el("div", { class: "um-verdict" }), next());
+			const show = el(
+				"button",
+				{
+					class: "um-pri",
+					onclick: () => {
+						show.disabled = true;
+						out.replaceChildren(el("div", { class: "um-lab" }, el("p", {}, e.answer)));
+						void save({ [`ok:${id}`]: true });
+					},
+				},
+				t("설명 보기"),
+			);
+			detail.append(
+				el("div", { class: "um-mute" }, name(id)),
+				el("h2", { class: "um-text" }, e.question),
+				explain(id, t("답을 보기 전에 짐작해서 적어 보세요")),
+				el("div", { class: "um-row" }, show),
+				out,
+				el("div", { class: "um-verdict" }),
+				next(),
+			);
 		} else detail.append(el("p", {}, t("아직 빈 지도예요. 대화에서 배우고 싶은 주제를 Pi에게 말해 주세요.")));
 		detail.append(el("div", { class: "um-comments" }));
 		paint();
@@ -566,11 +845,37 @@ export function mount(host: HTMLElement, io: Io): Engine {
 	function recap() {
 		let hidden = false;
 		const rows = spec.nodes.map((n, i) => {
-			const body = el("div", {}, el("div", {}, n.summary), el("div", { class: "um-mute" }, n.example ? t("예: {}", n.example) : ""));
-			const row = el("div", { class: "um-rc", role: "button", tabindex: 0 }, el("b", {}, `${i + 1}. ${n.title}: ${n.headline}`), body,
-				el("button", { onclick: (event: Event) => { event.stopPropagation(); open(n.id); reveal(); } }, t("다시 보기")));
-			row.onclick = () => { stop(); body.hidden = false; go(n.id); };
-			row.onkeydown = (event) => { if (event.key === "Enter" && event.target === row) row.click(); };
+			const body = el(
+				"div",
+				{},
+				el("div", {}, n.summary),
+				el("div", { class: "um-mute" }, n.example ? t("예: {}", n.example) : ""),
+			);
+			const row = el(
+				"div",
+				{ class: "um-rc", role: "button", tabindex: 0 },
+				el("b", {}, `${i + 1}. ${n.title}: ${n.headline}`),
+				body,
+				el(
+					"button",
+					{
+						onclick: (event: Event) => {
+							event.stopPropagation();
+							open(n.id);
+							reveal();
+						},
+					},
+					t("다시 보기"),
+				),
+			);
+			row.onclick = () => {
+				stop();
+				body.hidden = false;
+				go(n.id);
+			};
+			row.onkeydown = (event) => {
+				if (event.key === "Enter" && event.target === row) row.click();
+			};
 			return { id: n.id, row, body };
 		});
 		const go = (id: string) => {
@@ -583,14 +888,40 @@ export function mount(host: HTMLElement, io: Io): Engine {
 			go(rows[i]!.id);
 			later(2600, () => walk(i + 1));
 		};
-		const hide = el("button", { "aria-pressed": "false", onclick: () => {
-			hidden = !hidden;
-			hide.setAttribute("aria-pressed", String(hidden));
-			for (const r of rows) r.body.hidden = hidden;
-		} }, t("설명 가리고 떠올리기"));
-		detail.append(el("h2", {}, t("전체 복습")), el("div", { class: "um-row" },
-			el("button", { class: "um-pri", onclick: () => { stop(); walk(0); } }, t("순서대로 따라가기")), hide),
-			...rows.map((r) => r.row), el("h3", {}, t("마지막: 내 말로 설명하기")), explain("recap", t("전체 과정을 처음부터 서너 문장으로")));
+		const hide = el(
+			"button",
+			{
+				"aria-pressed": "false",
+				onclick: () => {
+					hidden = !hidden;
+					hide.setAttribute("aria-pressed", String(hidden));
+					for (const r of rows) r.body.hidden = hidden;
+				},
+			},
+			t("설명 가리고 떠올리기"),
+		);
+		detail.append(
+			el("h2", {}, t("전체 복습")),
+			el(
+				"div",
+				{ class: "um-row" },
+				el(
+					"button",
+					{
+						class: "um-pri",
+						onclick: () => {
+							stop();
+							walk(0);
+						},
+					},
+					t("순서대로 따라가기"),
+				),
+				hide,
+			),
+			...rows.map((r) => r.row),
+			el("h3", {}, t("마지막: 내 말로 설명하기")),
+			explain("recap", t("전체 과정을 처음부터 서너 문장으로")),
+		);
 	}
 
 	function paint() {
@@ -602,21 +933,53 @@ export function mount(host: HTMLElement, io: Io): Engine {
 			g.classList.toggle("um-sel", id === sel || id === cursor);
 			if (edge(id)) g.querySelector("text")!.textContent = done(id) ? "✓" : verdict(id)?.level === "gap" ? "✕" : "?";
 		}
-		progress.textContent = t("확인받은 개념 {}/{}, 연결 {}/{}", spec.nodes.filter((n) => done(n.id)).length, spec.nodes.length,
-			spec.edges.filter((e) => done(edgeId(e))).length, spec.edges.length);
+		progress.textContent = t(
+			"확인받은 개념 {}/{}, 연결 {}/{}",
+			spec.nodes.filter((n) => done(n.id)).length,
+			spec.nodes.length,
+			spec.edges.filter((e) => done(edgeId(e))).length,
+			spec.edges.length,
+		);
 		const judged = verdict(sel);
-		detail.querySelector(".um-verdict")?.replaceChildren(...(judged
-			? [el("div", { class: `um-lab um-text ${judged.level === "gap" ? "um-bad" : "um-ok"}` }, el("b", {}, t(LEVEL[judged.level])), ` ${judged.note}`)]
-			: []));
+		detail
+			.querySelector(".um-verdict")
+			?.replaceChildren(
+				...(judged
+					? [
+							el(
+								"div",
+								{ class: `um-lab um-text ${judged.level === "gap" ? "um-bad" : "um-ok"}` },
+								el("b", {}, t(LEVEL[judged.level])),
+								` ${judged.note}`,
+							),
+						]
+					: []),
+			);
 		const next = detail.querySelector(".um-next");
 		if (next) {
 			// the walk: each concept, then the links that lead into it
 			const order = spec.nodes.flatMap((n) => [n.id, ...spec.edges.filter((e) => e.to === n.id).map(edgeId)]);
 			const i = order.indexOf(sel);
 			const todo = [...order.slice(i + 1), ...order.slice(0, i)].find((x) => !done(x));
-			next.replaceChildren(...((done(sel) || tried(sel)) && todo
-				? [el("button", { class: "um-pri", onclick: () => { open(todo); reveal(); } }, t("다음: {}", name(todo)))]
-				: done(sel) && all.every(done) ? [el("p", {}, t("지도를 모두 채웠어요. 전체 복습에서 내 말로 설명해 보세요."))] : []));
+			next.replaceChildren(
+				...((done(sel) || tried(sel)) && todo
+					? [
+							el(
+								"button",
+								{
+									class: "um-pri",
+									onclick: () => {
+										open(todo);
+										reveal();
+									},
+								},
+								t("다음: {}", name(todo)),
+							),
+						]
+					: done(sel) && all.every(done)
+						? [el("p", {}, t("지도를 모두 채웠어요. 전체 복습에서 내 말로 설명해 보세요."))]
+						: []),
+			);
 		}
 		paintComments();
 	}
@@ -624,7 +987,8 @@ export function mount(host: HTMLElement, io: Io): Engine {
 	// ── comments on a highlighted part of the text ──
 	const textNodes = () => {
 		const walker = document.createTreeWalker(detail, NodeFilter.SHOW_TEXT, {
-			acceptNode: (n) => (n.parentElement!.closest("textarea,.um-comments") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+			acceptNode: (n) =>
+				n.parentElement!.closest("textarea,.um-comments") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
 		});
 		const list: [Text, number][] = [];
 		let text = "";
@@ -649,22 +1013,33 @@ export function mount(host: HTMLElement, io: Io): Engine {
 		range.setEnd(...point(start + c.quote.length, true));
 		return range;
 	}
-	const comments = () => Object.entries(data)
-		.filter(([k, v]) => k.startsWith("c:") && (v as Comment | undefined)?.on === sel)
-		.map(([k, v]) => ({ id: k.slice(2), ...(v as Comment) }))
-		.sort((a, b) => a.at - b.at);
+	const comments = () =>
+		Object.entries(data)
+			.filter(([k, v]) => k.startsWith("c:") && (v as Comment | undefined)?.on === sel)
+			.map(([k, v]) => ({ id: k.slice(2), ...(v as Comment) }))
+			.sort((a, b) => a.at - b.at);
 
 	let pending: Omit<Comment, "text" | "at"> | undefined;
 	let selected: Range | undefined;
 
 	function paintComments() {
 		const list = comments();
-		detail.querySelector(".um-comments")?.replaceChildren(...(list.length ? [el("h3", {}, t("내 코멘트"))] : []), ...list.map((c) => {
-			const reply = data[`r:${c.id}`];
-			return el("div", { class: "um-comment" }, el("span", { class: "um-quote" }, c.quote), el("p", {}, c.text),
-				reply ? el("p", { class: "um-lab um-text" }, `Pi  ${String(reply)}`) : el("p", { class: "um-mute" }, t("Pi의 답을 기다리는 중")),
-				el("button", { onclick: () => void save({ [`c:${c.id}`]: null, [`r:${c.id}`]: null }) }, t("지우기")));
-		}));
+		detail.querySelector(".um-comments")?.replaceChildren(
+			...(list.length ? [el("h3", {}, t("내 코멘트"))] : []),
+			...list.map((c) => {
+				const reply = data[`r:${c.id}`];
+				return el(
+					"div",
+					{ class: "um-comment" },
+					el("span", { class: "um-quote" }, c.quote),
+					el("p", {}, c.text),
+					reply
+						? el("p", { class: "um-lab um-text" }, `Pi  ${String(reply)}`)
+						: el("p", { class: "um-mute" }, t("Pi의 답을 기다리는 중")),
+					el("button", { onclick: () => void save({ [`c:${c.id}`]: null, [`r:${c.id}`]: null }) }, t("지우기")),
+				);
+			}),
+		);
 		if (CSS.highlights) {
 			const ranges = [...list, ...(pending ? [pending] : [])].map(locate).filter((r) => r !== undefined);
 			CSS.highlights.set(highlight, new Highlight(...ranges));
@@ -692,7 +1067,13 @@ export function mount(host: HTMLElement, io: Io): Engine {
 			const e = n instanceof Element ? n : n.parentElement;
 			return !!e && detail.contains(e) && !e.closest("textarea,.um-comments");
 		};
-		if (range && !s!.isCollapsed && range.toString().trim() && inside(range.startContainer) && inside(range.endContainer)) {
+		if (
+			range &&
+			!s!.isCollapsed &&
+			range.toString().trim() &&
+			inside(range.startContainer) &&
+			inside(range.endContainer)
+		) {
 			selected = range.cloneRange();
 			place(pop, selected);
 		} else pop.hidden = true;
@@ -711,7 +1092,10 @@ export function mount(host: HTMLElement, io: Io): Engine {
 		paintComments();
 		input.focus();
 	};
-	cancel.onclick = () => { closeForm(); paintComments(); };
+	cancel.onclick = () => {
+		closeForm();
+		paintComments();
+	};
 	form.onkeydown = (e) => {
 		if (e.isComposing) return;
 		if (e.key === "Escape") cancel.click();
@@ -731,7 +1115,13 @@ export function mount(host: HTMLElement, io: Io): Engine {
 		try {
 			await io.change({ [`c:${id}`]: { ...comment, text, at: Date.now() } });
 			try {
-				await io.send({ type: "comment", commentId: id, about: name(comment.on), quote: comment.quote, comment: text });
+				await io.send({
+					type: "comment",
+					commentId: id,
+					about: name(comment.on),
+					quote: comment.quote,
+					comment: text,
+				});
 			} catch (error) {
 				await io.change({ [`c:${id}`]: null });
 				throw error;
@@ -761,7 +1151,8 @@ export function mount(host: HTMLElement, io: Io): Engine {
 				open(sel === "recap" || node(sel) || edge(sel) ? sel : (spec.nodes[0]?.id ?? ""));
 			} else {
 				for (const box of detail.querySelectorAll<HTMLTextAreaElement>("textarea[data-note]")) {
-					if (document.activeElement !== box && !box.value) box.value = String(data[`note:${box.dataset.note}`] ?? "");
+					if (document.activeElement !== box && !box.value)
+						box.value = String(data[`note:${box.dataset.note}`] ?? "");
 				}
 				paint();
 			}
@@ -779,7 +1170,17 @@ export function mount(host: HTMLElement, io: Io): Engine {
 					ink(id, delay);
 					delay += 620;
 				} else if (verdict(id)?.level === "gap") {
-					move(marksOf.get(id), [{ transform: "translateX(-6px)" }, { transform: "translateX(6px)" }, { transform: "translateX(-3px)" }, { transform: "none" }], 320, delay);
+					move(
+						marksOf.get(id),
+						[
+							{ transform: "translateX(-6px)" },
+							{ transform: "translateX(6px)" },
+							{ transform: "translateX(-3px)" },
+							{ transform: "none" },
+						],
+						320,
+						delay,
+					);
 				}
 			}
 		},

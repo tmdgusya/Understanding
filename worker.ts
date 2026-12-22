@@ -1,8 +1,28 @@
 // The agents' tools: how to write a good map is in the namespace's instructions, the plugin's real product.
-import { agentKind, agentTool, arr, bool, defineFacet, nul, obj, opt, str, union, Workspace, WorkspaceId } from "@earendil-works/pi-roam/v1";
+import {
+	agentKind,
+	agentTool,
+	arr,
+	bool,
+	defineFacet,
+	nul,
+	obj,
+	opt,
+	str,
+	union,
+	Workspace,
+	WorkspaceId,
+} from "@earendil-works/pi-roam/v1";
 import { chord } from "@earendil-works/pi-roam/v1/worker";
 import {
-	answered, defineTool, getThingWith, MAKER_NOTE, makeAsAgents, type SessionObjects, thingTools, WORKSPACE_FROM,
+	answered,
+	defineTool,
+	getThingWith,
+	MAKER_NOTE,
+	makeAsAgents,
+	type SessionObjects,
+	thingTools,
+	WORKSPACE_FROM,
 } from "@earendil-works/pi-roam/v1/worker/harness";
 import { Level, MapData, MapEdge, MapId, MapKind, MapNode, MapSpec, Pipeline } from "./contract.ts";
 
@@ -43,7 +63,8 @@ Growing the map
 
 export default defineFacet((_host, self) => {
 	thingTools(self, MapKind, {
-		description: "Understanding maps: teach a topic as concepts and the links between them, on a map the person explores.",
+		description:
+			"Understanding maps: teach a topic as concepts and the links between them, on a map the person explores.",
 		instructions: INSTRUCTIONS,
 		tools: ({ here }) => [make(here), read(), write(), upsert(), reply(), assess(), pipeline()],
 	});
@@ -53,11 +74,26 @@ function make(here: SessionObjects["here"]) {
 	return defineTool({
 		name: "make",
 		description: `Makes an understanding map in your session, or in a place (${WORKSPACE_FROM}). Read api("${agentKind(MapKind.name)}") first: how to write one. Answers \`{ map }\`; show it next with ${OPEN}. ${MAKER_NOTE}`,
-		parameters: obj({ workspace: opt(WorkspaceId), name: str({ min: 1, max: 200 }), spec: MapSpec, pipeline: opt(Pipeline) }),
+		parameters: obj({
+			workspace: opt(WorkspaceId),
+			name: str({ min: 1, max: 200 }),
+			spec: MapSpec,
+			pipeline: opt(Pipeline),
+		}),
 		structuredOutputSchema: obj({ map: MapId }),
 		execute: async ({ workspace, name, spec, pipeline }, _api, context) =>
 			answered({
-				map: await chord((ctx) => makeAsAgents(here, workspace, MapKind, { name, input: { spec, ...(pipeline ? { pipeline } : {}) } }, ctx), context),
+				map: await chord(
+					(ctx) =>
+						makeAsAgents(
+							here,
+							workspace,
+							MapKind,
+							{ name, input: { spec, ...(pipeline ? { pipeline } : {}) } },
+							ctx,
+						),
+					context,
+				),
 			}),
 	});
 }
@@ -137,7 +173,6 @@ function reply() {
 	});
 }
 
-
 function assess() {
 	return defineTool({
 		name: "assess",
@@ -158,7 +193,10 @@ function pipeline() {
 		parameters: obj({ map: MapId, pipeline: union([Pipeline, nul()]) }),
 		structuredOutputSchema: obj({ ok: bool() }),
 		execute: async ({ map: id, pipeline }, _api, context) => {
-			await chord(async (ctx) => (await getThingWith(MapKind, id, "write", ctx)).setPipeline({ pipeline }, ctx), context);
+			await chord(
+				async (ctx) => (await getThingWith(MapKind, id, "write", ctx)).setPipeline({ pipeline }, ctx),
+				context,
+			);
 			return answered({ ok: true });
 		},
 	});

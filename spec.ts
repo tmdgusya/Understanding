@@ -19,7 +19,9 @@ export function checkSpec(spec: MapSpec): MapSpec {
 		if (node.quiz && node.quiz.answer >= node.quiz.options.length) fail(`node "${node.id}": answer out of range`);
 		for (const variant of node.lab?.variants ?? []) {
 			if (node.lab?.type === "steps" ? !variant.frames : !variant.candidates) {
-				fail(`node "${node.id}": a ${node.lab?.type} variant needs ${node.lab?.type === "steps" ? "frames" : "candidates"}`);
+				fail(
+					`node "${node.id}": a ${node.lab?.type} variant needs ${node.lab?.type === "steps" ? "frames" : "candidates"}`,
+				);
 			}
 		}
 	}

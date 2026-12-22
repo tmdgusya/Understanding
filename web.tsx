@@ -15,7 +15,14 @@ export default defineFacet((_host, self) => {
 		title: messages.message("kindTitle"),
 		icon: CodeIcon,
 		views: [
-			{ id: MapView, title: messages.message("view"), area: "main", component: MapScreen, read: READ, keepMounted: true },
+			{
+				id: MapView,
+				title: messages.message("view"),
+				area: "main",
+				component: MapScreen,
+				read: READ,
+				keepMounted: true,
+			},
 		],
 	});
 	thingMention(self, MapKind, { title: messages.message("kindTitle"), icon: CodeIcon });

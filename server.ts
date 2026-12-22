@@ -13,7 +13,11 @@ const Spec = understandingMapPlugin.thingValue(MapKind, "spec", {
 });
 const Data = understandingMapPlugin.thingValue(MapKind, "data", { version: 1, schema: MapData, empty: {} });
 // Its own value beside the map, so a map stored before pipelines stays as it is.
-const Process = understandingMapPlugin.thingValue(MapKind, "pipeline", { version: 1, schema: union([Pipeline, nul()]), empty: null });
+const Process = understandingMapPlugin.thingValue(MapKind, "pipeline", {
+	version: 1,
+	schema: union([Pipeline, nul()]),
+	empty: null,
+});
 
 export default defineFacet((host) => {
 	thingServer(host, MapKind, {
@@ -43,12 +47,15 @@ export default defineFacet((host) => {
 					await data.update((before) => {
 						const after = { ...before };
 						for (const [key, value] of Object.entries(set)) {
-							if (!/^(ok|note|c|r):[A-Za-z0-9_-]{1,80}$/.test(key)) throw invalid("args", `understanding-map: key ${key}`);
+							if (!/^(ok|note|c|r):[A-Za-z0-9_-]{1,80}$/.test(key))
+								throw invalid("args", `understanding-map: key ${key}`);
 							if (value === null) delete after[key];
 							else after[key] = value;
 						}
 						if (Buffer.byteLength(JSON.stringify(after)) > DATA_BYTES_MAX) {
-							throw invalid("args", "understanding-map: notes too large", { message: messages.message("tooLarge") });
+							throw invalid("args", "understanding-map: notes too large", {
+								message: messages.message("tooLarge"),
+							});
 						}
 						return after;
 					}, ctx);
