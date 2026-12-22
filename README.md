@@ -1,43 +1,41 @@
 # Understanding
 
-A Pi Roam plugin for learning something well enough to use it.
+A notebook for learning a topic with Pi. A concept gets highlighted only after you've explained it in your own words.
 
-A topic becomes a map of atomic concepts and the "why" links between them. You walk it, play with each concept, say it
-back in your own words, and do something with it. Pi reads what you wrote, marks what you really understand, finds the
-exact gap, and grows the map.
+![A map of how a language model picks the next word. Four concepts are highlighted and one is circled in red.](docs/notebook.png)
 
-![The notebook page: highlighted concepts are proven, a red circle marks a gap](docs/notebook.png)
+## Install
 
-*Sample progress on the example map.*
+```sh
+pi-roam plugin install https://github.com/tmdgusya/Understanding
+```
 
-## What you get
+You need Pi Roam 1.10 or newer. Then ask in a session:
 
-- **Concepts and links.** Links are questions of their own, not just lines.
-- **Experiments**: step-by-step animations and a temperature slider.
-- **Proof of understanding.** A quiz only draws a pencil outline. Highlighter needs your own words or work, judged by Pi; red
-  pen marks a gap, with the reason.
-- **Practice** tasks on each concept.
-- **Comments** on any highlighted sentence, answered in place.
-- **Recap** with the text hidden, to recall it.
-- **A notebook page** that inks itself as you prove things, can redraw itself, and makes a share card.
-- **Watch it run**: a process as a small hand-drawn factory. One thing rides the belt from start to end; each machine
-  shows your progress and opens its concept. Play, step, change the speed, turn the temperature, draw again.
-- **Dig deeper**, which adds linked concepts.
+> Make me an understanding map of how a language model picks the next word.
 
-## Use
+## How it works
 
-Install: `pi-roam plugin install https://github.com/tmdgusya/Understanding` (Pi Roam 1.10 or newer). Then tell your agent in a session:
-"Make me an understanding map about how interest rates move house prices." `examples/next-token.en.json`
-(English) and `examples/next-token.json` (Korean) are a full example: how a language model picks the next word
-(`*.pipeline.json` beside them are their factories).
+Pi breaks the topic into small concepts and draws how they connect. The arrows are questions too. If every word already
+has a score, why turn the scores into percentages?
 
-The page is in Korean for a map written in Korean, and in English for any other.
+When a sentence loses you, select it and ask. If the answer depends on something the map doesn't cover, Pi adds it.
 
-## Develop
+When you think you understand a concept, explain it or do its exercise, and send that to Pi. Yellow means you got it. Red
+means something is off, with a note on what. Passing the quiz only gets you a pencil outline.
 
-Edit, then **Apply** on the Plugins page. `contract.ts` is the data, `engine.ts` the page, `factory.ts` the factory, `worker.ts` the agent's
-tools and how it teaches.
+If the topic is a process, you can also watch it run from start to finish.
 
-## License
+![The same topic as a small factory: words ride a belt past six machines.](docs/factory.png)
 
-MIT. The handwriting face is Gaegu, under the SIL Open Font License (`fonts/OFL-Gaegu.txt`).
+Pi does the grading, so it can be wrong. If you disagree, tell it why.
+
+## Notes
+
+The interface is in English or Korean, depending on the map. The map in the pictures is in [`examples`](examples), in both
+languages. The progress on it is made up.
+
+To change the plugin, install it from a local folder and press Apply on the Plugins page after an edit. How Pi teaches and
+grades is written in [`worker.ts`](worker.ts).
+
+MIT license. The handwriting font is [Gaegu](fonts/OFL-Gaegu.txt), under the SIL Open Font License.
