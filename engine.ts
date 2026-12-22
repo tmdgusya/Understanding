@@ -1,7 +1,20 @@
 // Draws a map into one element. No inline <style> or style attributes (the page's CSP refuses them): an adopted
 // stylesheet and CSSOM only. Every text goes in as text, never as HTML.
 import type { MapData, MapEdge, MapNode, MapSpec } from "./contract.ts";
+import { hand } from "./font.ts";
 import { css } from "./style.ts";
+
+let lettered = false;
+/** Adds the handwriting face once per page. Without it the headings keep the page's face. */
+function letter() {
+	if (lettered) return;
+	lettered = true;
+	const face = new FontFace("Um Hand", Uint8Array.from(atob(hand), (c) => c.charCodeAt(0)), { weight: "700" });
+	document.fonts.add(face);
+	face.load().catch(() => {
+		lettered = false;
+	});
+}
 
 export type Io = {
 	change(set: Record<string, unknown>): Promise<void>;
@@ -37,6 +50,7 @@ const bars = (items: { label: string; value: number }[]) =>
 let uid = 0;
 
 export function mount(host: HTMLElement, io: Io): Engine {
+	letter();
 	const sheet = new CSSStyleSheet();
 	sheet.replaceSync(css);
 	document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];

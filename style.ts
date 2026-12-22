@@ -81,5 +81,8 @@ position:relative;height:100%;width:100%;overflow:auto;container-type:inline-siz
 & .um-tools{margin-bottom:14px}
 & .um-veil{position:fixed;inset:0;z-index:10;background:rgb(20 26 45/.6);display:grid;place-items:center;padding:16px;overflow:auto}
 & .um-card{width:min(420px,100%);background:var(--bg);border:2px solid var(--ink);border-radius:var(--sheet);padding:20px;text-align:center}
+& h1,& h2,& h3,& .um-node .um-name,& .um-detail > .um-mute:first-child,& .um-task > b,& .um-card > b{font-family:"Um Hand",system-ui,sans-serif;font-weight:700}
+& h1{font-size:28px}& h2{font-size:26px}& h3{font-size:21px}& .um-node .um-name{font-size:19px}
+& .um-detail > .um-mute:first-child{font-size:17px}& .um-task > b,& .um-card > b{font-size:20px}
 & .um-card h2{margin-inline:auto}& .um-card svg{max-height:60vh;margin:8px 0}
 }`;

@@ -37,4 +37,4 @@ tools and how it teaches.
 
 ## License
 
-MIT
+MIT. The handwriting face is Gaegu, under the SIL Open Font License (`fonts/OFL-Gaegu.txt`).
