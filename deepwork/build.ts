@@ -1,10 +1,12 @@
 // Builds the Deepwork extension: writes deepwork-plugin.json from the map's definition, bundles the view into one HTML
 // file (the view's frame can't load anything else), then checks and packs it with deepwork-dev into dist/understanding.zip.
-// Run from the repository's root: npm run build:deepwork.
+// Run from the repository's root: npm run build:deepwork. With --check (npm run check) it writes nothing that is
+// committed and fails when deepwork-plugin.json, the zip's files or the digest are not what the sources make now.
 import { execFileSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { inflateRawSync } from "node:zlib";
 import { build } from "esbuild";
 import { manifest, VIEW_ENTRY } from "./src/manifest.ts";
 
@@ -39,8 +41,29 @@ export async function viewHtml(): Promise<string> {
 `;
 }
 
-async function main() {
-	writeFileSync(join(HERE, "deepwork-plugin.json"), `${JSON.stringify(manifest(), null, "\t")}\n`);
+/** A zip's files by name, from its central directory: stored or deflated, as deepwork-dev packs them. */
+function unzip(path: string): Map<string, Buffer> {
+	const zip = readFileSync(path);
+	const end = zip.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
+	const files = new Map<string, Buffer>();
+	for (let i = 0, at = zip.readUInt32LE(end + 16); i < zip.readUInt16LE(end + 10); i++) {
+		const nameLength = zip.readUInt16LE(at + 28);
+		const name = zip.toString("utf8", at + 46, at + 46 + nameLength);
+		const local = zip.readUInt32LE(at + 42);
+		const start = local + 30 + zip.readUInt16LE(local + 26) + zip.readUInt16LE(local + 28);
+		const raw = zip.subarray(start, start + zip.readUInt32LE(at + 20));
+		if (!name.endsWith("/")) files.set(name, zip.readUInt16LE(at + 10) === 8 ? inflateRawSync(raw) : raw);
+		at += 46 + nameLength + zip.readUInt16LE(at + 30) + zip.readUInt16LE(at + 32);
+	}
+	return files;
+}
+
+async function main(check: boolean) {
+	const manifestFile = join(HERE, "deepwork-plugin.json");
+	const made = `${JSON.stringify(manifest(), null, "\t")}\n`;
+	const stale: string[] = [];
+	if (!check) writeFileSync(manifestFile, made);
+	else if (readFileSync(manifestFile, "utf8") !== made) stale.push("deepwork/deepwork-plugin.json");
 	const html = await viewHtml();
 	const size = Buffer.byteLength(html);
 	if (size > VIEW_BYTES_MAX) throw new Error(`${VIEW_ENTRY} is ${size} bytes, over Deepwork's ${VIEW_BYTES_MAX}`);
@@ -64,6 +87,20 @@ async function main() {
 	// A zip's bytes change with the time it was made; Deepwork compares the content's digest. A new zip only for new content.
 	const digestFile = join(ROOT, DIGEST);
 	const same = existsSync(digestFile) && readFileSync(digestFile, "utf8").trim() === result.digest;
+	if (check) {
+		if (!same) stale.push(DIGEST);
+		const fresh = unzip(resolve(ROOT, result.zip));
+		const kept = existsSync(join(ROOT, ZIP)) ? unzip(join(ROOT, ZIP)) : new Map<string, Buffer>();
+		for (const name of new Set([...fresh.keys(), ...kept.keys()])) {
+			const [a, b] = [fresh.get(name), kept.get(name)];
+			if (!a || !b || !a.equals(b)) stale.push(`${ZIP}: ${name}`);
+		}
+		rmSync(join(ROOT, packed), { recursive: true, force: true });
+		if (stale.length === 0) return console.log(`${ZIP}: ${result.digest}, what the sources make`);
+		console.error(`Not what the sources make; run npm run build:deepwork:\n  ${stale.join("\n  ")}`);
+		process.exitCode = 1;
+		return;
+	}
 	if (!same || !existsSync(join(ROOT, ZIP))) {
 		mkdirSync(join(ROOT, dirname(ZIP)), { recursive: true });
 		copyFileSync(result.zip, join(ROOT, ZIP));
@@ -73,4 +110,4 @@ async function main() {
 	console.log(`${ZIP}: ${result.digest}${same ? ", unchanged" : ""} (view ${size} bytes)`);
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main();
+if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.includes("--check"));

@@ -49,7 +49,9 @@ tools, and the notebook opens inside the chat.
 - Settings, all admin-only: `deepwork.packages` `codePlugins: true`, `chatInstall: true` (install from an address in a
   conversation) and `updates: true` (quiet updates); `deepwork.objects` `enabled: true`. Deepwork's development manifest
   turns on the last three. No shipped manifest turns on `codePlugins`, so add it to the manifest you run.
-- Linux or Windows. The extension's reducers run in Deepwork's isolated plugin process, which macOS doesn't have.
+- Linux with bubblewrap (`bwrap`), or Windows 11 24H2 or later (MXC). The extension's reducers run in Deepwork's
+  isolated plugin process, and Deepwork starts it only inside that OS sandbox. macOS isn't supported: Deepwork refuses
+  to run code plugins there.
 
 ### Install
 
@@ -76,12 +78,15 @@ workspace access, hooks or MCP servers waits for you on the Extensions page. Dee
 npm ci
 npm run build:deepwork   # deepwork-plugin.json, ui/map.html, deepwork-dev validate and pack
 npm test
+npm run check            # types, lint, Pi Roam's check, and that the committed zip is what the sources make
 ```
 
 To release: raise `version` in `package.json`, run `npm run build:deepwork`, and commit `deepwork/deepwork-plugin.json`,
 `deepwork/dist/understanding.zip` and `deepwork/dist/understanding.digest`. Once it is on `main`, installed copies
 update on their next check. The build replaces the zip only when its content digest changes, the digest Deepwork
-compares.
+compares. `npm run check` packs the sources again (`node deepwork/build.ts --check`, which writes nothing committed)
+and fails when `deepwork-plugin.json`, a file in the zip or the digest differs, so a forgotten build shows. The plugin
+bundles `package.json`, so a change to it needs a build too.
 
 `@deepwork/sdk` and `deepwork-dev` aren't on npm. `deepwork/vendor/` holds both tarballs from Deepwork's extension kit
 (`node packages/cli/scripts/kit.ts`, Deepwork commit `1107c6ea1`), and `package.json` installs them from there. To
