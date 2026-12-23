@@ -26,6 +26,8 @@ function letter() {
 export type Io = {
 	change(set: Record<string, unknown>): Promise<void>;
 	send(value: Record<string, unknown>): Promise<void>;
+	/** Who answers in the conversation, as the page names it. Pi when unset. */
+	agent?: string;
 };
 export type Engine = { update(spec: MapSpec, data: MapData, pipeline?: Pipeline | null): void; destroy(): void };
 type Comment = { on: string; quote: string; before: string; text: string; at: number };
@@ -86,7 +88,9 @@ export function mount(host: HTMLElement, io: Io): Engine {
 	let korean = navigator.language.startsWith("ko");
 	const t = (words: string, ...values: (string | number)[]) => {
 		let i = 0;
-		return (korean ? words : (en[words] ?? words)).replace(/\{\}/g, () => String(values[i++]));
+		return (korean ? words : (en[words] ?? words))
+			.replace(/\bPi\b/g, io.agent ?? "Pi")
+			.replace(/\{\}/g, () => String(values[i++]));
 	};
 	let spec: MapSpec = { title: "", nodes: [], edges: [] };
 	let data: MapData = {};
