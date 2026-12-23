@@ -77,8 +77,11 @@ export const MapNode = Type.Object(
 
 export const MapEdge = Type.Object({ from: Id, to: Id, question: Long, answer: Long }, strict);
 
+/** The most concepts and links a map holds. */
+export const MAP_MAX = { nodes: 36, edges: 80 } as const;
+
 export const MapSpec = Type.Object(
-	{ title: Str(0, 200), nodes: List(MapNode, 0, 36), edges: List(MapEdge, 0, 80) },
+	{ title: Str(0, 200), nodes: List(MapNode, 0, MAP_MAX.nodes), edges: List(MapEdge, 0, MAP_MAX.edges) },
 	strict,
 );
 export type MapSpec = Static<typeof MapSpec>;
