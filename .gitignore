@@ -1,1 +1,6 @@
 node_modules/
+# Made by npm run build:deepwork; only deepwork-plugin.json and dist/understanding.zip are kept.
+deepwork/ui/
+deepwork/docs/
+deepwork/LICENSE
+deepwork/.pack/

@@ -1,1 +1,6 @@
-{ "root": true, "extends": ["@earendil-works/pi-roam/biome.plugin.json"] }
+{
+	"root": true,
+	"extends": ["@earendil-works/pi-roam/biome.plugin.json"],
+	"vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+	"files": { "includes": ["**", "!deepwork/deepwork-plugin.json"] }
+}
