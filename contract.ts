@@ -1,7 +1,9 @@
 // The understanding map kind: a topic as atomic concepts (nodes) and the links between them (edges), with a learner's
 // progress, notes and comments beside it. Data only: every facet imports it.
 import {
+	admin,
 	arr,
+	bool,
 	editor,
 	type IdOf,
 	int,
@@ -21,6 +23,7 @@ import {
 	unknown,
 	viewer,
 } from "@earendil-works/pi-roam/v1";
+import { RELATIONS } from "./memory-rules.ts";
 import { messages } from "./messages.ts";
 import { understandingMapPlugin } from "./plugin.ts";
 import { MAP_MAX } from "./rules.ts";
@@ -53,6 +56,18 @@ const Lab = obj({
 	),
 });
 
+/** Where a concept of an earlier map comes back: asked for before it is shown again. `id`: its id in the memory. */
+const FromMemory = obj({
+	id: str({ min: 1, max: 200 }),
+	topic: str({ max: 200 }),
+	/** When it was last proven or recalled (epoch ms). */
+	at: num({ min: 0 }),
+	/** What the learner said then. */
+	words: opt(str({ max: 1_000 })),
+	/** What to recall, as a question. */
+	ask: str({ min: 1, max: 600 }),
+});
+
 export const MapNode = obj({
 	id: Id,
 	title: str({ min: 1, max: 20 }),
@@ -73,10 +88,14 @@ export const MapNode = obj({
 			answer: int({ min: 0, max: 4 }),
 		}),
 	),
+	memory: opt(FromMemory),
 });
 export type MapNode = Static<typeof MapNode>;
 
-export const MapEdge = obj({ from: Id, to: Id, question: Long, answer: Long });
+/** How `from` stands to `to` (memory-rules.ts): the memory's graph is made of these. */
+export const Relation = oneOf(...RELATIONS);
+/** `rel` left out: `from` is the basis of `to`. */
+export const MapEdge = obj({ from: Id, to: Id, question: Long, answer: Long, rel: opt(Relation) });
 export type MapEdge = Static<typeof MapEdge>;
 
 /** A whole map. Nodes are listed in the order a learner walks them. */
@@ -147,7 +166,7 @@ export const SendArgs = obj({ json: str({ min: 1, max: 16 * 1024 }), requestId: 
 export const MapView = understandingMapPlugin.view("map");
 
 export const MapKind = understandingMapPlugin.thing("map", {
-	version: 4,
+	version: 5,
 	make: { atLeast: editor },
 	state: { spec: MapSpec, data: MapData, pipeline: union([Pipeline, nul()]) },
 	methods: {
@@ -189,3 +208,95 @@ export const MapId = str<MapId>();
 
 export type MapSendData = { readonly map: MapId; readonly name: string; readonly json: string };
 export const MapSend = understandingMapPlugin.entry<MapSendData>("send");
+
+const Stuck = obj({ said: str(), guess: str() });
+const MemoryLink = obj({ from: str(), to: str(), rel: Relation, why: str(), words: opt(str()) });
+const LEARNED = {
+	topic: str(),
+	title: str(),
+	headline: str(),
+	whole: opt(bool()),
+	level: oneOf("explained", "applied"),
+	words: opt(str()),
+	stuck: opt(Stuck),
+	at: num(),
+};
+/** What the learner proved on any map (memory-rules.ts). */
+export const MemoryValue = obj({
+	concepts: map(obj({ ...LEARNED, learned: num(), strength: int() })),
+	links: map(MemoryLink),
+	spots: map(obj({ x: num(), y: num() })),
+	forgotten: map(num()),
+});
+/** The memory as an agent reads it. */
+export const MemoryGraph = obj({
+	concepts: arr(obj({ id: str(), ...LEARNED, learnedDaysAgo: int(), lastDaysAgo: int(), due: bool() })),
+	links: arr(MemoryLink),
+});
+const MemoryId = str({ min: 1, max: 200 });
+const ProofLink = obj({ from: MemoryId, to: MemoryId, rel: Relation, why: Short, words: opt(str({ max: 1_000 })) });
+export const RELATE_FIELDS = {
+	from: MemoryId,
+	to: MemoryId,
+	rel: union([Relation, nul()]),
+	why: str({ min: 1, max: 300 }),
+};
+const Proof = obj({
+	id: str({ min: 1, max: 200 }),
+	topic: str({ max: 200 }),
+	title: str({ max: 200 }),
+	headline: Short,
+	whole: opt(bool()),
+	level: Level,
+	words: opt(str({ max: 1_000 })),
+	stuck: opt(obj({ said: str({ max: 1_000 }), guess: str({ max: 1_000 }) })),
+	at: num({ min: 0 }),
+});
+export const RECALLED_FIELDS = {
+	id: str({ min: 1, max: 200 }),
+	result: oneOf("remembered", "partly", "forgot"),
+	words: opt(str({ max: 1_000 })),
+};
+export const MemoryIds = arr(str({ min: 1, max: 200 }), { min: 1, max: 200 });
+
+export const MemoryView = understandingMapPlugin.view("memory");
+
+/**
+ * What the learner understood, kept past the map and the session it was learned in. One in Pi: the agents of every
+ * session below use it. People read it only with a role in Pi itself, so a guest of one session doesn't.
+ */
+export const MemoryKind = understandingMapPlugin.thing("memory", {
+	version: 1,
+	state: { memory: MemoryValue },
+	methods: {
+		recall: method(obj({}), MemoryGraph),
+		/** Takes a map's verdicts in; the same ones again change nothing. */
+		remember: method(
+			obj({
+				proofs: arr(Proof, { max: MAP_MAX.nodes + 1 }),
+				links: arr(ProofLink, { max: MAP_MAX.edges }),
+			}),
+		),
+		/** Links two remembered concepts; `rel` null takes their link away. */
+		relate: method(obj(RELATE_FIELDS)),
+		recalled: method(obj(RECALLED_FIELDS)),
+		forget: method(obj({ ids: MemoryIds })),
+		/** Puts a concept somewhere else on the map. */
+		move: method(obj({ id: MemoryId, x: num({ min: -1e6, max: 1e6 }), y: num({ min: -1e6, max: 1e6 }) })),
+	},
+	ticks: {
+		read: {
+			label: messages.message("tickMemoryRead"),
+			for: "people",
+			gives: ["memory", "forget", "move"],
+			atLeast: admin,
+		},
+		use: {
+			label: messages.message("tickMemoryUse"),
+			for: "agents",
+			gives: ["recall", "remember", "relate", "recalled", "forget"],
+			atLeast: participant,
+		},
+	},
+	seed: { name: "Learning memory", input: {} },
+});

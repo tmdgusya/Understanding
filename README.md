@@ -34,6 +34,27 @@ If the topic is a process, you can also watch it run from start to finish.
 
 Pi does the grading too, so argue with it when you disagree.
 
+## What you learned comes back
+
+What you explained in your own words stays in your learning memory, past the session it was learned in. Say you learned
+how a language model picks the next word, and a week later ask about reinforcement learning. Pi puts softmax on the new
+map with a `↺`, asks what you remember of it before showing anything, and explains a policy from there.
+
+Trying to remember is what makes something last, so the question comes before the explanation. Each time you manage it
+after a while, the next one waits longer: 1, 3, 7, 21, 60, then 180 days. Forget it, and it comes back soon.
+
+Open "Learning memory" in Global to see it as a map. A topic is an island and a concept a village on it. Fog lies on what
+is fading, and trees grow where a memory has lasted. Links say how one concept stands to another: basis, same mechanism,
+contrast, part or kind; between islands they are sea routes. They come from your maps, and Pi adds one when two topics
+belong together. Press a village for what you said and what it is linked to, or to remove it, and drag it to move it.
+An island never moves by itself: a new one looks for a free spot near what it is linked to.
+
+A map from before this version is taken in
+the next time Pi reads it: ask Pi about it in its session.
+
+There is one memory per Pi. A guest you invite to a session can't open it, but Pi can use it when it answers them there.
+Disable it in a session where you don't want that.
+
 ## Use it in Deepwork
 
 The same notebook also runs as a Deepwork extension. The map lives in the conversation, the agent writes it with
@@ -105,7 +126,8 @@ move to a newer SDK, build the kit again and replace the two files.
 - [`deepwork/src/view.ts`](deepwork/src/view.ts): the same drawing engine as the Pi page, fed by Deepwork's view bridge,
   built into one HTML file with the font inline.
 
-Maps made in Pi Roam and in Deepwork are stored apart.
+Maps made in Pi Roam and in Deepwork are stored apart. The learning memory is only in Pi Roam: a Deepwork map lives in one
+conversation.
 
 ## Notes
 

@@ -3,8 +3,9 @@ import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { BACKGROUND_CONTEXT as context, until } from "@earendil-works/pi-roam/v1";
-import { type KindServer, kindServer, within } from "@earendil-works/pi-roam/v1/testing";
-import { MapKind } from "../contract.ts";
+import { OneThing } from "@earendil-works/pi-roam/v1/server";
+import { ids, type KindServer, kindServer, within } from "@earendil-works/pi-roam/v1/testing";
+import { MapKind, MemoryKind } from "../contract.ts";
 import { understandingMapPlugin } from "../plugin.ts";
 import server from "../server.ts";
 
@@ -45,4 +46,32 @@ test("a Viewer learns but doesn't edit the map", async () => {
 		assert.ok(ref.change);
 		assert.equal(ref.upsert, undefined);
 	});
+});
+
+test("a guest of one session doesn't read the memory; that session's agents and the owner's people do", async () => {
+	const m = await kindServer({ name: understandingMapPlugin.name, root, server }, MemoryKind, context);
+	try {
+		const session = ids.session("s1");
+		const where = await m.workspace(session);
+		const thing = await m.host.root(async (ctx) => {
+			const one = await ctx.get(OneThing, { kind: MemoryKind.name });
+			return until(one.thing, (id) => id !== "", within("the seeded memory", ctx));
+		}, context);
+		const guest = await m.person("Guest", where);
+		assert.deepEqual(await m.granted(guest, where, thing).catch(() => []), []);
+		const owner = await m.person("Owner");
+		await m.role(m.pi, m.pi, { kind: "person", person: owner.person }, "admin");
+		assert.deepEqual(await m.granted(owner, where, thing), ["forget", "memory", "move", "read"]);
+		const agents = { kind: "worker", session } as const;
+		assert.deepEqual(await m.granted(agents, where, thing), [
+			"forget",
+			"recall",
+			"recalled",
+			"relate",
+			"remember",
+			"use",
+		]);
+	} finally {
+		await m.close();
+	}
 });

@@ -258,3 +258,41 @@ test("Markdown leaves arithmetic, names and half-written marks as they are", () 
 		'<span class="um-head">Head</span><span class="um-fence"><code>**x**</code></span>after\nlines',
 	);
 });
+
+test("a concept learned before asks first, and shows itself when asked to or once judged", () => {
+	const p = page();
+	const known: MapSpec = {
+		...spec,
+		nodes: [
+			{ ...spec.nodes[0]!, memory: { id: "m/a", topic: "LLM", at: 0, words: "to chances", ask: "What did it do?" } },
+			spec.nodes[1]!,
+		],
+	};
+	p.engine.update(known, {});
+	const headline = () => p.host.querySelector<HTMLElement>(".um-detail > h2")!;
+	const then = () => p.host.querySelector<HTMLElement>(".um-then")!;
+	assert.equal(headline().hidden, true);
+	assert.equal(then().hidden, true);
+
+	const card = p.host.querySelector(".um-recall")!;
+	card.querySelector("textarea")!.value = "makes chances";
+	card.querySelector<HTMLButtonElement>(".um-pri")!.click();
+	assert.deepEqual(p.sends()[0]!.value, {
+		type: "recall",
+		id: "a",
+		about: "Softmax",
+		question: "What did it do?",
+		myExplanation: "makes chances",
+	});
+	assert.equal(headline().hidden, true, "still hidden until judged");
+	p.engine.update(known, { "v:a": { level: "explained", note: "Yes.", quote: "makes chances" } });
+	assert.equal(headline().hidden, false);
+	assert.equal(then().hidden, false);
+
+	const q = page();
+	q.engine.update(known, {});
+	q.host.querySelector<HTMLButtonElement>(".um-peek")!.click();
+	assert.equal(q.host.querySelector<HTMLElement>(".um-detail > h2")!.hidden, false);
+	p.engine.destroy();
+	q.engine.destroy();
+});

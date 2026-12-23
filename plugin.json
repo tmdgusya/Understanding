@@ -1,7 +1,7 @@
 {
 	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
 	"name": "roach.understanding-map",
-	"version": "0.2.0",
+	"version": "0.2.1",
 	"title": "Understanding",
 	"description": "A notebook for learning a topic with Pi. A concept gets highlighted only after you've explained it in your own words.",
 	"requires": ["pi.harness", "pi.sign-in"]

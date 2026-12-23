@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-23
+
+- What you explained in your own words is remembered past its session. On a new topic, Pi brings back what it rests on, asks what you remember first, and explains the new idea from there.
+- A learning memory in Global shows what you learned as a map: topics are islands, concepts are villages, and links say what one is to another (basis, same mechanism, contrast, part, kind). Fog lies on what is worth recalling again. Islands stay where they are as you learn more. You can move or remove any concept.
+
 ## [0.2.0] - 2026-12-23
 
 - A pink ! where Pi thinks you are stuck, with your words, its guess, a question and the explanation. What you said before and after stays in the notebook.

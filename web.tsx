@@ -1,11 +1,12 @@
 // The map on the page: a plain DOM engine (engine.ts) in one element, fed the live map and the learner's data.
 import { defineFacet, type JsonValue, Translations } from "@earendil-works/pi-roam/v1";
-import { CodeIcon, type ThingViewProps, thingPage, useAction } from "@earendil-works/pi-roam/v1/web";
+import { CodeIcon, NeurologyIcon, type ThingViewProps, thingPage, useAction } from "@earendil-works/pi-roam/v1/web";
 import { thingMention } from "@earendil-works/pi-roam/v1/web/mentions";
 import { type EntryRendererProps, entryRenderer } from "@earendil-works/pi-roam/v1/web/transcript";
 import { useEffect, useRef } from "react";
-import { MapKind, MapSend, type MapSendData, MapView } from "./contract.ts";
+import { MapKind, MapSend, type MapSendData, MapView, MemoryKind, MemoryView } from "./contract.ts";
 import { type Engine, mount } from "./engine.ts";
+import { MEMORY_READ, MemoryScreen } from "./memory-view.tsx";
 import { messages } from "./messages.ts";
 
 const READ = ["spec", "data", "pipeline"] as const;
@@ -22,6 +23,19 @@ export default defineFacet((_host, self) => {
 				component: MapScreen,
 				read: READ,
 				keepMounted: true,
+			},
+		],
+	});
+	thingPage(self, MemoryKind, {
+		title: messages.message("memoryTitle"),
+		icon: NeurologyIcon,
+		views: [
+			{
+				id: MemoryView,
+				title: messages.message("memoryView"),
+				area: "main",
+				component: MemoryScreen,
+				read: MEMORY_READ,
 			},
 		],
 	});
@@ -62,7 +76,9 @@ function SendBody({ entry }: EntryRendererProps<MapSendData>) {
 	let shown = entry.data.json;
 	try {
 		const v = JSON.parse(shown) as Record<string, string>;
-		shown = [v.about, v.quote && `“${v.quote}”`, v.comment ?? v.myExplanation ?? v.topic].filter(Boolean).join("\n");
+		shown = [v.about, v.quote && `“${v.quote}”`, v.question, v.comment ?? v.myExplanation ?? v.topic]
+			.filter(Boolean)
+			.join("\n");
 	} catch {}
 	return (
 		<div>

@@ -312,6 +312,62 @@ export function mount(host: HTMLElement, io: Io): Engine {
 		return card;
 	}
 
+	/** Concepts of earlier maps they asked to see: until then, or a verdict, only the question shows. */
+	const seen = new Set<string>();
+	const hides = (id: string) => !!node(id)?.memory && !verdict(id) && !seen.has(id);
+	/** A concept they learned before: they recall it first, then see it and what they said then. */
+	function recall(n: MapNode, from: NonNullable<MapNode["memory"]>) {
+		const box = noteBox(`${n.id}-M`, plain(from.ask), t("기억나는 만큼만 적어 보세요. 틀려도 괜찮아요"));
+		const out = el("div", { class: "um-mute" });
+		const then = el(
+			"div",
+			{ class: "um-then" },
+			...(from.words
+				? [el("p", { class: "um-mute" }, t("그때 내가 한 말")), el("p", { class: "um-said" }, from.words)]
+				: []),
+		);
+		const send = el("button", { class: "um-pri" }, t("Pi에게 보내기"));
+		send.onclick = () => {
+			const said = box.value.trim();
+			if (!said) {
+				out.textContent = t("먼저 답을 적어 주세요.");
+				return;
+			}
+			void ask({ type: "recall", id: n.id, about: n.title, question: from.ask, myExplanation: said }, out, send);
+		};
+		const show = el("button", { class: "um-peek" }, t("설명 보기"));
+		show.onclick = () => {
+			seen.add(n.id);
+			cover();
+		};
+		const days = Math.max(0, Math.floor((Date.now() - from.at) / 86_400_000));
+		return el(
+			"div",
+			{ class: "um-task um-recall" },
+			el("b", {}, t("전에 배운 거예요. 기억나나요?")),
+			el(
+				"p",
+				{ class: "um-mute" },
+				days ? t("{}일 전, ‘{}’에서", days, from.topic) : t("오늘, ‘{}’에서", from.topic),
+			),
+			el("p", { class: "um-asks um-text" }, ...markdown(from.ask)),
+			box,
+			el("div", { class: "um-row" }, send, show),
+			out,
+			then,
+		);
+	}
+	/** Hides or shows what would give a recall away. */
+	function cover() {
+		const card = detail.querySelector(".um-recall");
+		if (!card) return;
+		const hidden = hides(sel);
+		for (const e of [...detail.children] as HTMLElement[])
+			if (e !== card && !e.matches(".um-now,.um-now + .um-mute,.um-comments")) e.hidden = hidden;
+		card.querySelector<HTMLElement>(".um-peek")!.hidden = !hidden;
+		card.querySelector<HTMLElement>(".um-then")!.hidden = hidden;
+	}
+
 	type Change = { before: string; guess: string; after: string; at: number };
 	const changes = (id: string) => (Array.isArray(data[`h:${id}`]) ? (data[`h:${id}`] as Change[]) : []);
 	const change = (c: Change, about?: string) =>
@@ -470,7 +526,12 @@ export function mount(host: HTMLElement, io: Io): Engine {
 			press(
 				svg(
 					"g",
-					{ class: "um-node", tabindex: 0, role: "button", "aria-label": t("개념: {}", n.title) },
+					{
+						class: "um-node",
+						tabindex: 0,
+						role: "button",
+						"aria-label": t(n.memory ? "전에 배운 개념: {}" : "개념: {}", n.title),
+					},
 					svg("rect", {
 						class: "um-hit",
 						x: Math.min(x - 40, label.x),
@@ -481,7 +542,12 @@ export function mount(host: HTMLElement, io: Io): Engine {
 					hl,
 					ring,
 					tick,
-					svg("text", { class: "um-no", x: x - 29, y: y - 13 }, String(i + 1)),
+					n.memory
+						? svg("path", {
+								class: "um-back",
+								d: `M${x - 34} ${y - 21}a6 6 0 1 1 -1 6M${x - 34.5} ${y - 26}v5.5h5.5`,
+							})
+						: svg("text", { class: "um-no", x: x - 29, y: y - 13 }, String(i + 1)),
 					...lines.map((l) => {
 						const line = svg("text", { class: "um-name", x, y: l.y }, l.text);
 						line.style.fontSize = `${size}px`;
@@ -926,6 +992,7 @@ export function mount(host: HTMLElement, io: Io): Engine {
 		else if (n) {
 			detail.append(
 				el("div", { class: "um-mute" }, n.title),
+				...(n.memory ? [recall(n, n.memory)] : []),
 				el("h2", {}, ...inline(n.headline)),
 				el("p", { class: "um-text" }, ...markdown(n.body)),
 			);
@@ -1181,6 +1248,7 @@ export function mount(host: HTMLElement, io: Io): Engine {
 						: []),
 			);
 		}
+		cover();
 		paintComments();
 	}
 
