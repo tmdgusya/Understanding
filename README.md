@@ -34,6 +34,79 @@ If the topic is a process, you can also watch it run from start to finish.
 
 Pi does the grading too, so argue with it when you disagree.
 
+## Use it in Deepwork
+
+The same notebook also runs as a Deepwork extension. The map lives in the conversation, the agent writes it with
+tools, and the notebook opens inside the chat.
+
+![The map inside a Deepwork conversation: three concepts checked, a pink ! on the one the agent has a question about.](docs/deepwork-map.png)
+
+![The factory view of the same map inside Deepwork.](docs/deepwork-factory.png)
+
+### What Deepwork needs
+
+- A Deepwork build that shows extension views (objects and views, with the `__open` tool).
+- Settings, all admin-only: `deepwork.packages` `codePlugins: true`, `chatInstall: true` (install from an address in a
+  conversation) and `updates: true` (quiet updates); `deepwork.objects` `enabled: true`. Deepwork's development manifest
+  turns on the last three. No shipped manifest turns on `codePlugins`, so add it to the manifest you run.
+- Linux with bubblewrap (`bwrap`), or Windows 11 24H2 or later (MXC). The extension's reducers run in Deepwork's
+  isolated plugin process, and Deepwork starts it only inside that OS sandbox. macOS isn't supported: Deepwork refuses
+  to run code plugins there.
+
+### Install
+
+Ask in a conversation:
+
+> Install the extension from https://raw.githubusercontent.com/tmdgusya/Understanding/main/deepwork/dist/understanding.zip
+
+Deepwork shows a review card. Press Install, then ask for a map as above. The extension asks for no network, secrets
+or workspace access.
+
+### Quiet updates
+
+Deepwork remembers the address it installed from and checks it at start and every 6 hours. It doesn't follow redirects,
+so the address has to answer with the zip itself. This one does: `curl -sI` on it answers `HTTP/2 200` with no
+`Location`. GitHub caches raw files for up to 5 minutes.
+
+A new version applies without asking when its permissions stay the same. A version that asks for network, secrets,
+workspace access, hooks or MCP servers waits for you on the Extensions page. Deepwork refuses a version whose map
+`schemaVersion` is lower than a map already saved, so it only goes up, with a `migrate` for older maps.
+
+### Build and release
+
+```sh
+npm ci
+npm run build:deepwork   # deepwork-plugin.json, ui/map.html, deepwork-dev validate and pack
+npm test
+npm run check            # types, lint, Pi Roam's check, and that the committed zip is what the sources make
+```
+
+To release: raise `version` in `package.json`, run `npm run build:deepwork`, and commit `deepwork/deepwork-plugin.json`,
+`deepwork/dist/understanding.zip` and `deepwork/dist/understanding.digest`. Once it is on `main`, installed copies
+update on their next check. The build replaces the zip only when its content digest changes, the digest Deepwork
+compares. `npm run check` packs the sources again (`node deepwork/build.ts --check`, which writes nothing committed)
+and fails when `deepwork-plugin.json`, a file in the zip or the digest differs, so a forgotten build shows. The plugin
+bundles `package.json`, so a change to it needs a build too.
+
+`@deepwork/sdk` and `deepwork-dev` aren't on npm. `deepwork/vendor/` holds both tarballs from Deepwork's extension kit
+(`node packages/cli/scripts/kit.ts`, Deepwork commit `1107c6ea1`), and `package.json` installs them from there. To
+move to a newer SDK, build the kit again and replace the two files.
+
+### How it's made
+
+- [`rules.ts`](rules.ts): what a map must keep (layout checks, the notebook's keys, verdict history), shared by both
+  plugins.
+- [`deepwork/src/schema.ts`](deepwork/src/schema.ts): the map's shape in TypeBox, the one source of the reducers' checks
+  and of the JSON Schema in `deepwork-plugin.json`.
+- [`deepwork/src/map.ts`](deepwork/src/map.ts): the methods as pure reducers. Deepwork runs one call at a time per map,
+  so two edits never lose each other. The agent may `replace`, `upsert`, `setPipeline`, `assess` and `reply`; the
+  notebook's view may only `change` the learner's own keys.
+- [`deepwork/src/instructions.ts`](deepwork/src/instructions.ts): how the agent writes a map and teaches from it.
+- [`deepwork/src/view.ts`](deepwork/src/view.ts): the same drawing engine as the Pi page, fed by Deepwork's view bridge,
+  built into one HTML file with the font inline.
+
+Maps made in Pi Roam and in Deepwork are stored apart.
+
 ## Notes
 
 The interface is in English or Korean, depending on the map. The map in the pictures is in [`examples`](examples), in both

@@ -25,6 +25,7 @@ import {
 	WORKSPACE_FROM,
 } from "@earendil-works/pi-roam/v1/worker/harness";
 import { MapData, MapEdge, MapId, MapKind, MapNode, MapSpec, Pipeline, VERDICT_FIELDS } from "./contract.ts";
+import { upsertSpec } from "./rules.ts";
 
 const OPEN = agentTool(Workspace.name, "open");
 const FROM = `\`map\` from ${agentTool(Workspace.name, "things")} or a make's answer`;
@@ -143,22 +144,10 @@ function upsert() {
 		description: `Adds or replaces concepts (by id) and links (by from and to) in a map (${FROM}). A new node goes at the end of the learning order, or before the node \`before\`.`,
 		parameters: obj({ map: MapId, nodes: opt(arr(MapNode)), edges: opt(arr(MapEdge)), before: opt(str()) }),
 		structuredOutputSchema: obj({ ok: bool() }),
-		execute: async ({ map: id, nodes = [], edges = [], before }, _api, context) => {
+		execute: async ({ map: id, nodes, edges, before }, _api, context) => {
 			await chord(async (ctx) => {
 				const thing = await getThingWith(MapKind, id, "write", ctx);
-				const old = thing.spec.value;
-				const next = [...old.nodes];
-				for (const node of nodes) {
-					const at = next.findIndex((n) => n.id === node.id);
-					if (at >= 0) next[at] = node;
-					else {
-						const spot = next.findIndex((n) => n.id === before);
-						next.splice(spot < 0 ? next.length : spot, 0, node);
-					}
-				}
-				const same = (a: (typeof edges)[number], b: (typeof edges)[number]) => a.from === b.from && a.to === b.to;
-				const links = [...old.edges.filter((e) => !edges.some((n) => same(e, n))), ...edges];
-				await thing.replace({ spec: { title: old.title, nodes: next, edges: links } }, ctx);
+				await thing.replace({ spec: upsertSpec(thing.spec.value, { nodes, edges, before }) }, ctx);
 			}, context);
 			return answered({ ok: true });
 		},
