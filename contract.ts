@@ -117,8 +117,7 @@ export const Pipeline = obj({
 });
 export type Pipeline = Static<typeof Pipeline>;
 
-export const SPEC_BYTES_MAX = 512 * 1024;
-export const DATA_BYTES_MAX = 512 * 1024;
+export { DATA_BYTES_MAX, SPEC_BYTES_MAX } from "./rules.ts";
 
 /** How far the agent saw a learner understand a concept or link, from their own words. */
 export const Level = oneOf("gap", "explained", "applied");
