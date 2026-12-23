@@ -70,6 +70,16 @@ test("upsert adds at the end or before a node, replaces by id, and keeps one lin
 	assert.throws(() => call(v, "upsert", { nodes: [node("e", 0, 0)] }), /two nodes at col,row 0,0/);
 });
 
+test("upsert refuses a map past 36 concepts or 80 links as invalid, before the stored schema would", () => {
+	const many = Array.from({ length: 35 }, (_, i) => node(`n${i}`, i % 3, Math.floor(i / 3) % 12));
+	assert.throws(() => call(start(), "upsert", { nodes: many }), /more than 36 nodes/);
+	const ten = ["c", "d", "e", "f", "g", "h", "i", "j"].map((id, i) => node(id, i % 3, 1 + Math.floor(i / 3)));
+	const ids = ["a", "b", ...ten.map((n) => n.id)];
+	const links = ids.flatMap((from) => ids.filter((to) => to !== from).map((to) => edge(from, to)));
+	const edges = links.filter((e) => !(e.from === "a" && e.to === "b")).slice(0, 80);
+	assert.throws(() => call(start(), "upsert", { nodes: ten, edges }), /more than 80 edges/);
+});
+
 test("two upserts from the same map, applied in turn as Deepwork queues them, both stay", () => {
 	const from = start();
 	const one = { nodes: [node("c", 2, 0)], edges: [edge("b", "c")] };
