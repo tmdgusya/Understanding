@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-23
+
+- The ↗ at the top right of a map opens it in a browser tab of its own, in Pi Roam. Both stay in step.
+- Ask Pi about "this" and it can see which concept, experiment step, temperature or factory station you have open, and in which tab. What you are still writing isn't shared.
+
 ## [0.2.1] - 2026-12-23
 
 - What you explained in your own words is remembered past its session. On a new topic, Pi brings back what it rests on, asks what you remember first, and explains the new idea from there.

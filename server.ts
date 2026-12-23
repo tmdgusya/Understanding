@@ -18,6 +18,7 @@ import { understandingMapPlugin } from "./plugin.ts";
 import { assessData, changeData, upsertSpec } from "./rules.ts";
 import { sent } from "./sends.ts";
 import { checkPipeline, checkSpec, ruled } from "./spec.ts";
+import { OpenMaps, serveTabs } from "./tabs.ts";
 
 const Spec = understandingMapPlugin.thingValue(MapKind, "spec", {
 	// 2: a concept may come from the memory. Every map of version 1 is one of version 2.
@@ -51,6 +52,7 @@ function fitting(before: Memory, after: Memory): Memory {
 }
 
 export default defineFacet((host) => {
+	serveTabs(host);
 	thingServer(host, MemoryKind, {
 		values: [Remembered],
 		implement: ({ thing, self }) => {
@@ -109,11 +111,13 @@ export default defineFacet((host) => {
 			const process = Process.at(self, thing);
 			const given = self.get(Gives, { workspace, callerKey: callerKeyOf(caller) }).answers;
 			const place = self.get(WorkspaceKindOf, { workspace }).kind;
+			const opened = self.get(OpenMaps, {});
 			const runtime = self.registry(ServerRuntime);
 			return {
 				spec: () => spec.value,
 				data: () => data.value,
 				pipeline: () => process.value,
+				open: () => self.derive([opened.byMap], ([by]) => (Object.hasOwn(by, thing) ? by[thing]! : [])),
 				setPipeline: async ({ pipeline }, ctx) => {
 					if (pipeline) checkPipeline(pipeline);
 					await process.update(() => pipeline, ctx);

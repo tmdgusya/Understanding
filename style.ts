@@ -14,6 +14,7 @@ position:relative;height:100%;width:100%;overflow:auto;container-type:inline-siz
 & .um-item{padding-left:1.3em;text-indent:-1.3em}& .um-item.um-deep{margin-left:1.3em}
 & .um-head{font-weight:800;margin-top:.4em}
 & .um-fence code{display:block;white-space:pre;overflow-x:auto;padding:8px 10px}
+& header{position:relative}& .um-out{position:absolute;top:-6px;right:-6px;width:40px;height:40px;padding:10px;border-radius:var(--wobble);color:var(--ink)}& .um-out:hover{background:#fff6bf}& .um-out path{fill:none;stroke:currentColor;stroke-width:2.2}& header:has(.um-out:not([hidden])) h1{padding-right:44px}
 & .um-map{width:100%;max-width:460px;margin:0 auto}
 & svg{display:block;width:100%;height:auto;overflow:visible}
 & marker path{fill:none;stroke:var(--pencil);stroke-width:1.5;stroke-linecap:round}

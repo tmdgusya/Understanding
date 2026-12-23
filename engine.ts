@@ -33,6 +33,17 @@ export type Io = {
 	/** The host takes a send only right after the person's own click (Deepwork's view): every send starts in a click
 	 * handler before any await, and Ctrl+Enter moves to the send button instead of pressing it. */
 	clickToSend?: boolean;
+	/** The address that opens this map in a browser tab of its own. Unset: no ↗. */
+	tabHref?: string;
+	/** What the learner looks at now, each time it changes. Never what they are writing. */
+	looking?(at: Looking): void;
+};
+/** `on`: a concept, a link (`from-to`) or `recap`; `about` names it. `lab`, `factory`: what runs there now. */
+export type Looking = {
+	on: string;
+	about: string;
+	lab?: { variant: string; step?: number; steps?: number; temperature?: number };
+	factory?: { station: string; temperature?: number };
 };
 export type Engine = { update(spec: MapSpec, data: MapData, pipeline?: Pipeline | null): void; destroy(): void };
 type Comment = { on: string; quote: string; before: string; text: string; at: number };
@@ -120,7 +131,17 @@ export function mount(host: HTMLElement, io: Io): Engine {
 	/** A link's line, drawn apart from its "?". */
 	const linesOf = new Map<string, SVGElement>();
 
+	let trying: Looking["lab"];
+	let running: Looking["factory"];
+	const look = () => {
+		if (sel) io.looking?.({ on: sel, about: name(sel), lab: trying, factory: running });
+	};
+
 	const heading = el("h1");
+	const out = el("a", { class: "um-out", target: "_blank", rel: "noopener" });
+	out.append(svg("svg", { viewBox: "0 0 20 20", "aria-hidden": "true" }, svg("path", { d: "M4 16L16 4M7 4H16V13" })));
+	if (io.tabHref) out.href = io.tabHref;
+	else out.hidden = true;
 	const progress = el("div", { class: "um-mute" });
 	const mapbox = el("div", { class: "um-map" });
 	const detail = el("section", { class: "um-detail" });
@@ -144,13 +165,15 @@ export function mount(host: HTMLElement, io: Io): Engine {
 		input.setAttribute("aria-label", t("코멘트"));
 		sendComment.textContent = t("Pi에게 보내기");
 		cancel.textContent = t("취소");
+		out.title = t("새 탭에서 열기");
+		out.setAttribute("aria-label", out.title);
 	};
 	pop.hidden = true;
 	form.hidden = true;
 	const root = el(
 		"div",
 		{ class: "um" },
-		el("main", {}, el("header", {}, heading, progress), mapbox, detail),
+		el("main", {}, el("header", {}, heading, progress, out), mapbox, detail),
 		pop,
 		form,
 	);
@@ -674,9 +697,12 @@ export function mount(host: HTMLElement, io: Io): Engine {
 		const scrub = el("input", { type: "range", min: 0, max: show.end, step: 0.01, "aria-label": t("진행 위치") });
 		const play = el("button", { class: "um-pri" });
 		let told = "";
+		let heat = 1;
 		const draw = () => {
 			const said = show.seek(time, follow);
 			if (title.textContent !== said.title) title.textContent = said.title;
+			running = { station: said.title, ...(show.heats && { temperature: heat }) };
+			look();
 			if (told !== said.text) text.replaceChildren(...inline(said.text));
 			told = said.text;
 			scrub.value = String(time);
@@ -760,7 +786,8 @@ export function mount(host: HTMLElement, io: Io): Engine {
 			const range = el("input", { type: "range", min: 0.2, max: 3, step: 0.1, value: 1, "aria-label": t("온도") });
 			range.oninput = () => {
 				out.textContent = Number(range.value).toFixed(1);
-				show.heat(Number(range.value));
+				heat = Number(range.value);
+				show.heat(heat);
 				draw();
 			};
 			bar.append(el("label", { class: "um-heat" }, t("온도"), range, out));
@@ -813,6 +840,8 @@ export function mount(host: HTMLElement, io: Io): Engine {
 			cancelAnimationFrame(frame);
 			veil.remove();
 			closeFactory = undefined;
+			running = undefined;
+			look();
 			opener?.focus?.({ preventScroll: true });
 		}
 		closeFactory = close;
@@ -833,6 +862,7 @@ export function mount(host: HTMLElement, io: Io): Engine {
 			stop();
 			for (const [j, b] of [...tabs.children].entries()) b.setAttribute("aria-pressed", String(i === j));
 			const v = of.variants[i]!;
+			trying = { variant: v.label };
 			if (of.type === "softmax") softmax(stage, v.candidates!);
 			else steps(stage, v.frames!);
 		};
@@ -870,6 +900,8 @@ export function mount(host: HTMLElement, io: Io): Engine {
 			);
 			next.disabled = k === frames.length - 1;
 			play.textContent = playing ? t("멈춤") : next.disabled && k > 0 ? t("다시 재생") : t("재생");
+			if (trying) trying = { variant: trying.variant, step: k + 1, steps: frames.length };
+			look();
 		};
 		const tick = () =>
 			later(1500, () => {
@@ -929,6 +961,8 @@ export function mount(host: HTMLElement, io: Io): Engine {
 			label.textContent = t("온도 {}", heat.toFixed(1));
 			range.value = String(heat);
 			out.replaceChildren(bars(candidates.map((c, i) => ({ label: c.label, value: raw[i]! / sum }))));
+			if (trying) trying = { variant: trying.variant, temperature: Math.round(heat * 100) / 100 };
+			look();
 		};
 		range.oninput = () => {
 			stop();
@@ -981,6 +1015,7 @@ export function mount(host: HTMLElement, io: Io): Engine {
 		if (again) pop.hidden = true;
 		else closeForm();
 		sel = id;
+		trying = undefined;
 		shown = subject();
 		cursor = "";
 		const n = node(id);
@@ -1068,6 +1103,7 @@ export function mount(host: HTMLElement, io: Io): Engine {
 		} else detail.append(el("p", {}, t("아직 빈 지도예요. 대화에서 배우고 싶은 주제를 Pi에게 말해 주세요.")));
 		detail.append(el("div", { class: "um-comments" }));
 		paint();
+		look();
 	}
 
 	function recap() {

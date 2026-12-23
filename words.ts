@@ -126,4 +126,5 @@ export const en: Readonly<Record<string, string>> = {
 	"마지막으로 떠올린 때: {}일 전": "Last recalled {} days ago",
 	"마지막으로 떠올린 때: 오늘": "Last recalled today",
 	"내 생각이 바뀐 순간들": "Where my mind changed",
+	"새 탭에서 열기": "Open in a new tab",
 };

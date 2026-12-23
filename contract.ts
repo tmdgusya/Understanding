@@ -17,11 +17,13 @@ import {
 	opt,
 	participant,
 	type Schema,
+	Server,
 	type Static,
 	str,
 	union,
 	unknown,
 	viewer,
+	WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
 import { RELATIONS } from "./memory-rules.ts";
 import { messages } from "./messages.ts";
@@ -163,12 +165,33 @@ export type MapData = Static<typeof MapData>;
 
 export const SendArgs = obj({ json: str({ min: 1, max: 16 * 1024 }), requestId: str({ min: 1, max: 200 }) });
 
+/** What a learner looks at in an open map (engine.ts, `Looking`). Never what they are writing. */
+export const Looking = obj({
+	on: str({ min: 1, max: 81 }),
+	about: str({ max: 100 }),
+	lab: opt(
+		obj({
+			variant: Short,
+			step: opt(int({ min: 1, max: 60 })),
+			steps: opt(int({ min: 1, max: 60 })),
+			temperature: opt(num({ min: 0, max: 10 })),
+		}),
+	),
+	factory: opt(obj({ station: Short, temperature: opt(num({ min: 0, max: 10 })) })),
+});
+/** What an open map says of itself. `alone`: in a browser tab of its own, not beside a conversation. */
+const SEEN_FIELDS = { alone: bool(), front: bool(), looking: Looking };
+export const Seen = obj(SEEN_FIELDS);
+export type Seen = Static<typeof Seen>;
+/** One place a map is open now. `person`: who has it open. `since`, `changed`: epoch ms. */
+export const OpenMap = obj({ person: str(), name: str(), ...SEEN_FIELDS, since: num(), changed: num() });
+
 export const MapView = understandingMapPlugin.view("map");
 
 export const MapKind = understandingMapPlugin.thing("map", {
-	version: 5,
+	version: 6,
 	make: { atLeast: editor },
-	state: { spec: MapSpec, data: MapData, pipeline: union([Pipeline, nul()]) },
+	state: { spec: MapSpec, data: MapData, pipeline: union([Pipeline, nul()]), open: arr(OpenMap) },
 	methods: {
 		/** Replaces the map. */
 		replace: method(obj({ spec: MapSpec })),
@@ -197,7 +220,7 @@ export const MapKind = understandingMapPlugin.thing("map", {
 		},
 		write: {
 			label: messages.message("tickWrite"),
-			gives: ["read", "replace", "upsert", "setPipeline", "assess"],
+			gives: ["read", "replace", "upsert", "setPipeline", "assess", "open"],
 			atLeast: participant,
 		},
 	},
@@ -205,6 +228,15 @@ export const MapKind = understandingMapPlugin.thing("map", {
 });
 export type MapId = IdOf<typeof MapKind>;
 export const MapId = str<MapId>();
+
+/** One open map: its page holds it while it is open, so a closed browser tab is gone by itself (tabs.ts). */
+export const MapTab = understandingMapPlugin.remote("tab", {
+	version: 1,
+	params: { workspace: WorkspaceId, map: MapId, tab: str({ min: 1, max: 64, pattern: "^[a-z0-9-]+$" }) },
+	hostAddress: () => Server(),
+	admission: obj({}),
+	methods: { seen: method(Seen), closed: method() },
+});
 
 export type MapSendData = { readonly map: MapId; readonly name: string; readonly json: string };
 export const MapSend = understandingMapPlugin.entry<MapSendData>("send");

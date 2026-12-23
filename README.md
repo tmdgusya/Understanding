@@ -24,6 +24,10 @@ When a sentence loses you, select it and ask. If the answer depends on something
 When you think you understand a concept, explain it or do its exercise, and send that to Pi. Yellow means you got it.
 Passing the quiz only gets you a pencil outline.
 
+Press ↗ at the top right to open the map in a browser tab of its own. Pi can see which concept or experiment you have
+open, there or beside the conversation, so you can just ask "why does this happen?". It doesn't see what you are still
+writing.
+
 A pink `!` means Pi thinks you're stuck there. Open it to see what you said, what Pi thinks you meant, and a question that
 settles it. If Pi guessed wrong, say so and the mark goes away. If it was right, the notebook keeps what you said before
 and after.
@@ -99,6 +103,7 @@ workspace access, hooks or MCP servers waits for you on the Extensions page. Dee
 npm ci
 npm run build:deepwork   # deepwork-plugin.json, ui/map.html, deepwork-dev validate and pack
 npm test
+PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=$(which chromium) npm test   # the page in a real browser too
 npm run check            # types, lint, Pi Roam's check, and that the committed zip is what the sources make
 ```
 
