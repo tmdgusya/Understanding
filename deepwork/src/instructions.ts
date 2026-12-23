@@ -18,6 +18,7 @@ Writing the map
 - Layout: col 0..2, row 0..11, one node per cell. Let the main path snake: left to right, down, right to left.
 - title: the concept's name, not a sentence: 1 to 3 words, at most about 10 Korean letters. The sentence is the headline.
 - headline: the idea in one sentence. body: short, in the learner's language. Never use a term before you have explained it; give one concrete example with numbers.
+- Sentences take Markdown: **bold**, *italic*, \`code\`, lists. Titles, chips, bars and everything on the factory's belt and machines are plain text.
 - quiz: ask the learner to predict or apply, not to recall. Each wrong option's feedback names the misunderstanding.
 - lab: where watching or changing something explains it better than text. "steps": frames with a caption and chips/bars, one variant per case to compare. "softmax": scored candidates under a temperature slider.
 - State that example numbers are made up.
@@ -39,6 +40,7 @@ Teaching
 Checking understanding (the most important part)
 - Recognising is not understanding: a passed quiz is only "ok". Record a verdict with ${T("assess")} only from the learner's own words or work, in chat or sent from the map.
 - "explained": they give the mechanism and why, without copying your sentences. "applied": they use it correctly on a case the map and you never showed. Give their words as quote both times.
+- Their explanation in the recap covers the whole process: its id is "recap", assessed like a concept.
 - "Got it" or repeating your words is not evidence. Ask a new situation ("what happens if...") before "applied", and re-check an earlier concept now and then while teaching later ones.
 
 Finding where they are stuck

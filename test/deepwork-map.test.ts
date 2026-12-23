@@ -7,6 +7,7 @@ import { Type } from "typebox";
 import { Value } from "typebox/value";
 import { EMPTY, map, VISIBILITY } from "../deepwork/src/map.ts";
 import type { MapSpec } from "../deepwork/src/schema.ts";
+import { questKey } from "../rules.ts";
 
 type Values = { spec: MapSpec; data: Record<string, unknown>; pipeline: unknown };
 const stored = Type.Object(map.values, { additionalProperties: false });
@@ -117,6 +118,30 @@ test("assess records the verdict at Deepwork's time and keeps a gap that closed"
 	v = call(v, "assess", { id: "a-b", level: "applied", note: "used it", quote: "on Z" }, 30);
 	assert.equal((v.data["v:a-b"] as { at: number }).at, 30);
 	assert.throws(() => call(v, "assess", { id: "zzz", level: "explained", note: "" }), /no concept or link "zzz"/);
+});
+
+test("assess takes the whole process as recap", () => {
+	const v = call(start(), "assess", { id: "recap", level: "explained", note: "all of it", quote: "first..." }, 5);
+	assert.equal((v.data["v:recap"] as { level: string }).level, "explained");
+});
+
+test("a settled question takes its answer along, and leaves every other note", () => {
+	const gap = { id: "a", level: "gap", note: "g", question: "And -1?" };
+	const key = `note:${questKey("a", "And -1?")}`;
+	let v = call(start(), "assess", gap);
+	v = call(v, "change", { set: { [key]: "0.1", "note:a": "mine", "note:a_q": "a concept named a_q" } });
+	assert.equal(call(v, "assess", { ...gap, note: "again" }).data[key], "0.1", "the same question");
+	for (const next of [
+		{ ...gap, question: "And 100?" },
+		{ id: "a", level: "explained", note: "ok" },
+	])
+		assert.deepEqual(Object.keys(call(v, "assess", next).data).sort(), ["note:a", "note:a_q", "v:a"]);
+});
+
+test("the longest link's notes can be kept", () => {
+	const link = `${"a".repeat(40)}-${"b".repeat(40)}`;
+	const set = { [`ok:${link}`]: true, [`note:${link}`]: "x", [`note:${questKey(link, "Why?")}`]: "y" };
+	assert.deepEqual(call(start(), "change", { set }).data, set);
 });
 
 test("assess keeps the last 20 changes of mind", () => {

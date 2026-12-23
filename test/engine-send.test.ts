@@ -32,10 +32,11 @@ Object.defineProperty(document, "fonts", { value: { add() {} } });
 Object.assign(window.HTMLCanvasElement.prototype, {
 	getContext: () => ({ font: "", measureText: (text: string) => ({ width: text.length * 8 }) }),
 });
-Object.assign(window.Element.prototype, { scrollIntoView() {} });
+Object.assign(window.Element.prototype, { scrollIntoView() {}, getTotalLength: () => 10 });
 Object.assign(window.Range.prototype, { getBoundingClientRect: () => box });
 
 const { mount } = await import("../engine.ts");
+const { markdown, plain } = await import("../markdown.ts");
 
 const spec: MapSpec = {
 	title: "Tokens",
@@ -88,6 +89,10 @@ function comment(p: ReturnType<typeof page>, text: string) {
 	return { form, input, send: form.querySelector<HTMLButtonElement>("button.um-pri")! };
 }
 const ctrlEnter = () => new window.KeyboardEvent("keydown", { key: "Enter", ctrlKey: true, bubbles: true });
+
+const words = (p: ReturnType<typeof page>, key: string) =>
+	p.host.querySelector<HTMLTextAreaElement>(`textarea[data-note="${key}"]`)!;
+const grown: MapSpec = { ...spec, nodes: [...spec.nodes, { ...spec.nodes[1]!, id: "c", title: "New", row: 1 }] };
 
 const settled = () => new Promise((done) => setTimeout(done, 0));
 
@@ -163,4 +168,93 @@ test("every other send starts in its click, while the saves still wait", () => {
 	}
 	assert.deepEqual(types.sort(), ["check-understanding", "expand", "not-what-i-meant", "practice", "quest"]);
 	p.engine.destroy();
+});
+
+test("a concept added elsewhere leaves what someone is writing alone", () => {
+	const p = page();
+	const { form, input } = comment(p, "half a comment");
+	const box = words(p, "a");
+	box.value = "half an explanation";
+	p.engine.update(grown, data);
+	assert.equal(p.host.querySelectorAll(".um-node").length, 3, "the map grew");
+	assert.equal(form.hidden, false);
+	assert.equal(input.value, "half a comment");
+	assert.equal(words(p, "a"), box, "the pane isn't drawn again");
+	assert.equal(box.value, "half an explanation");
+	p.engine.destroy();
+});
+
+test("a rewritten concept shows its new text and keeps the drafts, saved, with the cursor", () => {
+	const p = page();
+	const { form, input } = comment(p, "half a comment");
+	const old = words(p, "a");
+	old.value = "half an explanation";
+	old.focus();
+	old.setSelectionRange(4, 4);
+	p.engine.update({ ...spec, nodes: [{ ...spec.nodes[0]!, body: "Clearer." }, spec.nodes[1]!] }, data);
+	assert.match(p.host.querySelector(".um-detail")!.textContent!, /Clearer\./);
+	const box = words(p, "a");
+	assert.notEqual(box, old);
+	assert.equal(box.value, "half an explanation");
+	assert.equal(document.activeElement, box);
+	assert.equal(box.selectionStart, 4);
+	assert.deepEqual(p.calls.at(-1)!.value, { "note:a": "half an explanation" });
+	assert.equal(form.hidden, false);
+	assert.equal(input.value, "half a comment");
+	p.engine.destroy();
+});
+
+test("a new question starts empty; the same one keeps its answer", () => {
+	const p = page();
+	const box = p.host.querySelector<HTMLTextAreaElement>(".um-quest textarea")!;
+	box.value = "it is 0.1";
+	box.dispatchEvent(new window.Event("change"));
+	const notes = p.calls.at(-1)!.value as MapData;
+	const gap = data["v:a"] as Record<string, string>;
+	const answer = () => p.host.querySelector<HTMLTextAreaElement>(".um-quest textarea")!.value;
+	p.engine.update(spec, { ...notes, "v:a": { ...gap, note: "Another guess." } });
+	assert.equal(answer(), "it is 0.1");
+	p.engine.update(spec, { ...notes, "v:a": { ...gap, question: "And 100?" } });
+	assert.equal(answer(), "");
+	p.engine.destroy();
+});
+
+test("the recap shows the verdict and the ! on the whole process", () => {
+	const p = page();
+	p.host.querySelector<HTMLButtonElement>(".um-tools .um-pri")!.click();
+	p.engine.update(spec, { "v:recap": { level: "explained", note: "All of it." } });
+	assert.match(p.host.querySelector(".um-verdict")!.textContent!, /All of it\./);
+	p.engine.update(spec, { "v:recap": { level: "gap", note: "Skips sampling.", question: "Then?" } });
+	assert.ok(p.host.querySelector(".um-quest"));
+	assert.match(p.host.querySelector(".um-go")!.textContent!, /1 to check/);
+	p.engine.destroy();
+});
+
+test("Markdown in a text is drawn, and a quote of it is found again", () => {
+	const p = page();
+	const body = "**점수(score)**는 *크기*, `a*b*c`.\n- one **two**\n- <b>x</b>\n2*3*4";
+	p.engine.update({ ...spec, nodes: [{ ...spec.nodes[0]!, body }, spec.nodes[1]!] }, {});
+	const text = p.host.querySelector(".um-detail > .um-text")!;
+	assert.equal(
+		text.innerHTML,
+		"<strong>점수(score)</strong>는 <em>크기</em>, <code>a*b*c</code>." +
+			'<span class="um-item">• one <strong>two</strong></span>' +
+			'<span class="um-item">• &lt;b&gt;x&lt;/b&gt;</span>2*3*4',
+	);
+	const { send } = comment(p, "why?");
+	send.click();
+	assert.equal(p.sends()[0]!.value.quote, text.textContent);
+	p.engine.destroy();
+});
+
+test("Markdown leaves arithmetic, names and half-written marks as they are", () => {
+	for (const text of ["2 * 3 * 4", "2**3 + 4**5", "snake_case_name", "**half", "a * b"])
+		assert.equal(plain(text), text);
+	assert.equal(plain("**a *b* c** ~~d~~ \\*e\\*"), "a b c d *e*");
+	const box = document.createElement("div");
+	box.append(...markdown("## Head\n```js\n**x**\n```\nafter\nlines"));
+	assert.equal(
+		box.innerHTML,
+		'<span class="um-head">Head</span><span class="um-fence"><code>**x**</code></span>after\nlines',
+	);
 });

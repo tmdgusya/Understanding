@@ -1,7 +1,7 @@
 // The map's shape for Deepwork, in TypeBox: the one source of both the reducers' checks (map.ts) and the JSON Schema in
 // deepwork-plugin.json (manifest.ts). Same limits as contract.ts, the Pi Roam plugin's.
 import { type Static, type TSchema, Type } from "@deepwork/sdk";
-import type { Json } from "../../rules.ts";
+import { type Json, MAP_MAX } from "../../rules.ts";
 
 const strict = { additionalProperties: false } as const;
 const Str = (min: number, max: number) => Type.String({ ...(min > 0 ? { minLength: min } : {}), maxLength: max });
@@ -76,9 +76,6 @@ export const MapNode = Type.Object(
 );
 
 export const MapEdge = Type.Object({ from: Id, to: Id, question: Long, answer: Long }, strict);
-
-/** The most concepts and links a map holds. */
-export const MAP_MAX = { nodes: 36, edges: 80 } as const;
 
 export const MapSpec = Type.Object(
 	{ title: Str(0, 200), nodes: List(MapNode, 0, MAP_MAX.nodes), edges: List(MapEdge, 0, MAP_MAX.edges) },

@@ -8,6 +8,12 @@ position:relative;height:100%;width:100%;overflow:auto;container-type:inline-siz
 & h1{font-size:21px;margin:0;line-height:1.35}& h2{font-size:19px;margin:0 0 6px;line-height:1.4}& h3{font-size:15px;margin:22px 0 6px}& p{margin:0 0 10px}
 & .um-mute{color:var(--mute);font-size:14px}
 & .um-text{white-space:pre-wrap}
+& strong{font-weight:800}& em{font-style:italic}
+& code{font:.92em ui-monospace,monospace;background:var(--soft);border-radius:4px;padding:1px 5px}
+& .um-item,& .um-head,& .um-fence{display:block}
+& .um-item{padding-left:1.3em;text-indent:-1.3em}& .um-item.um-deep{margin-left:1.3em}
+& .um-head{font-weight:800;margin-top:.4em}
+& .um-fence code{display:block;white-space:pre;overflow-x:auto;padding:8px 10px}
 & .um-map{width:100%;max-width:460px;margin:0 auto}
 & svg{display:block;width:100%;height:auto;overflow:visible}
 & marker path{fill:none;stroke:var(--pencil);stroke-width:1.5;stroke-linecap:round}

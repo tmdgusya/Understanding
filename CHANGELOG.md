@@ -2,9 +2,15 @@
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-23
+
 - A pink ! where Pi thinks you are stuck, with your words, its guess, a question and the explanation. What you said before and after stays in the notebook.
 - Nothing on a map covers anything else: long titles wrap, links go around concepts, every "?" has its own spot. Tested on random maps.
 - Runs in Deepwork too: install it from its raw GitHub address in a conversation, and it updates itself quietly. The map is a conversation object the agent edits one change at a time, and the notebook opens in the chat.
+- Markdown in a map's sentences is drawn: bold, italic, code, lists.
+- A map that changes while you write no longer throws away your comment or explanation.
+- Concepts added at the same time all stay on the map in Pi Roam.
+- Your explanation in the recap can be checked, and a new question no longer starts with your last answer.
 
 ## [0.1.0] - 2026-12-22
 

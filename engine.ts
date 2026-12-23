@@ -4,6 +4,8 @@ import type { MapData, MapEdge, MapNode, MapSpec, Pipeline } from "./contract.ts
 import { factory } from "./factory.ts";
 import { hand } from "./font.ts";
 import { layout } from "./layout.ts";
+import { inline, markdown, plain } from "./markdown.ts";
+import { questKey, RECAP } from "./rules.ts";
 import { css } from "./style.ts";
 import { en } from "./words.ts";
 
@@ -159,7 +161,7 @@ export function mount(host: HTMLElement, io: Io): Engine {
 	const edge = (id: string) => spec.edges.find((e) => edgeId(e) === id);
 	const name = (id: string) => {
 		const e = edge(id);
-		return id === "recap"
+		return id === RECAP
 			? t("전체 과정")
 			: e
 				? `${node(e.from)?.title} → ${node(e.to)?.title}`
@@ -181,6 +183,46 @@ export function mount(host: HTMLElement, io: Io): Engine {
 		io.change(set).catch((error: Error) => {
 			progress.textContent = t("저장하지 못했어요. {}", error.message);
 		});
+	/** What each note's box held when it was drawn or saved: anything else in it is still unsaved. */
+	const stored = new WeakMap<HTMLTextAreaElement, string>();
+	/** A box for the learner's own words, kept as `note:<key>`. */
+	function noteBox(key: string, label: string, placeholder = label) {
+		const box = el("textarea", { "aria-label": label, placeholder, "data-note": key });
+		box.value = String(data[`note:${key}`] ?? "");
+		stored.set(box, box.value);
+		box.onchange = () => {
+			stored.set(box, box.value);
+			void save({ [`note:${key}`]: box.value });
+		};
+		return box;
+	}
+	/** Runs `redraw`, and puts back what someone was typing in a box it drew again, with their cursor. */
+	function keepDrafts(redraw: () => void) {
+		const boxes = () => [...detail.querySelectorAll<HTMLTextAreaElement>("textarea[data-note]")];
+		const before = boxes().map((box) => ({
+			box,
+			text: box.value,
+			unsaved: box.value !== stored.get(box),
+			focused: document.activeElement === box,
+			from: box.selectionStart,
+			to: box.selectionEnd,
+		}));
+		redraw();
+		const after = boxes();
+		for (const { box: old, text, unsaved, focused, from, to } of before) {
+			const box = after.find((b) => b.dataset.note === old.dataset.note);
+			if (!box || box === old) continue;
+			if (unsaved) {
+				// the browser tells of a change only for what was typed in this very box
+				box.value = text;
+				box.onchange?.(new Event("change"));
+			}
+			if (focused) {
+				box.focus({ preventScroll: true });
+				box.setSelectionRange(from, to);
+			}
+		}
+	}
 	const reveal = () => detail.scrollIntoView({ block: "start" });
 
 	async function ask(value: Record<string, unknown>, out: HTMLElement, button: HTMLButtonElement) {
@@ -198,9 +240,7 @@ export function mount(host: HTMLElement, io: Io): Engine {
 	}
 
 	function explain(id: string, label: string) {
-		const box = el("textarea", { "aria-label": label, placeholder: label, "data-note": id });
-		box.value = String(data[`note:${id}`] ?? "");
-		box.onchange = () => save({ [`note:${id}`]: box.value });
+		const box = noteBox(id, label);
 		const out = el("div", { class: "um-mute" });
 		const button = el(
 			"button",
@@ -233,17 +273,10 @@ export function mount(host: HTMLElement, io: Io): Engine {
 			el("b", {}, t("여기서 막힌 것 같아요")),
 			...(v.quote ? [el("p", { class: "um-mute" }, t("내가 한 말")), el("p", { class: "um-said" }, v.quote)] : []),
 			el("p", { class: "um-mute" }, t("Pi의 짐작")),
-			el("p", { class: "um-text" }, v.note),
+			el("p", { class: "um-text" }, ...markdown(v.note)),
 		);
 		if (v.question) {
-			const key = `${id}_q`;
-			const box = el("textarea", {
-				"aria-label": v.question,
-				placeholder: t("편하게 답해 보세요. 틀려도 괜찮아요"),
-				"data-note": key,
-			});
-			box.value = String(data[`note:${key}`] ?? "");
-			box.onchange = () => save({ [`note:${key}`]: box.value });
+			const box = noteBox(questKey(id, v.question), plain(v.question), t("편하게 답해 보세요. 틀려도 괜찮아요"));
 			const answer = el("button", { class: "um-pri" }, t("Pi에게 보내기"));
 			answer.onclick = () => {
 				const said = box.value.trim();
@@ -257,21 +290,22 @@ export function mount(host: HTMLElement, io: Io): Engine {
 					answer,
 				);
 			};
-			card.append(el("p", { class: "um-asks" }, v.question), box);
+			card.append(el("p", { class: "um-asks um-text" }, ...markdown(v.question)), box);
 			row.append(answer);
 		}
 		if (v.explain) {
 			const show = el("button", {}, t("설명 보기"));
 			show.onclick = () => {
 				show.remove();
-				missing.replaceChildren(el("div", { class: "um-lab um-text" }, v.explain!));
+				missing.replaceChildren(el("div", { class: "um-lab um-text" }, ...markdown(v.explain!)));
 			};
 			row.append(show);
 		}
 		const no = el("button", {}, t("그런 뜻 아니었어요"));
 		no.onclick = async () => {
 			await ask({ type: "not-what-i-meant", id, about: name(id), guess: v.note, quote: v.quote ?? "" }, out, no);
-			if (out.dataset.sent) void save({ [`v:${id}`]: null });
+			if (!out.dataset.sent) return;
+			void save({ [`v:${id}`]: null, ...(v.question && { [`note:${questKey(id, v.question)}`]: null }) });
 		};
 		row.append(no);
 		card.append(missing, row, out);
@@ -296,13 +330,7 @@ export function mount(host: HTMLElement, io: Io): Engine {
 			el("h3", {}, t("실습: 직접 써먹기")),
 			...(n.practice ?? []).map((p, i) => {
 				const key = `${n.id}_p${i}`;
-				const box = el("textarea", {
-					"aria-label": p.title,
-					placeholder: t("해 본 결과나 생각을 적어 주세요"),
-					"data-note": key,
-				});
-				box.value = String(data[`note:${key}`] ?? "");
-				box.onchange = () => save({ [`note:${key}`]: box.value });
+				const box = noteBox(key, plain(p.title), t("해 본 결과나 생각을 적어 주세요"));
 				const out = el("div", { class: "um-mute" });
 				const button = el(
 					"button",
@@ -324,8 +352,8 @@ export function mount(host: HTMLElement, io: Io): Engine {
 				return el(
 					"div",
 					{ class: "um-task" },
-					el("b", {}, p.title),
-					el("p", { class: "um-text" }, p.task),
+					el("b", {}, ...inline(p.title)),
+					el("p", { class: "um-text" }, ...markdown(p.task)),
 					box,
 					el("div", { class: "um-row" }, button),
 					out,
@@ -579,10 +607,12 @@ export function mount(host: HTMLElement, io: Io): Engine {
 		const text = el("span");
 		const scrub = el("input", { type: "range", min: 0, max: show.end, step: 0.01, "aria-label": t("진행 위치") });
 		const play = el("button", { class: "um-pri" });
+		let told = "";
 		const draw = () => {
 			const said = show.seek(time, follow);
 			if (title.textContent !== said.title) title.textContent = said.title;
-			if (text.textContent !== said.text) text.textContent = said.text;
+			if (told !== said.text) text.replaceChildren(...inline(said.text));
+			told = said.text;
 			scrub.value = String(time);
 			play.textContent = t(playing ? "멈춤" : time >= show.end ? "다시 재생" : "재생");
 		};
@@ -732,7 +762,7 @@ export function mount(host: HTMLElement, io: Io): Engine {
 		const box = el("div", { class: "um-lab" });
 		const stage = el("div");
 		const tabs = el("div", { class: "um-row" });
-		if (of.intro) box.append(el("p", {}, of.intro));
+		if (of.intro) box.append(el("p", { class: "um-text" }, ...markdown(of.intro)));
 		const show = (i: number) => {
 			stop();
 			for (const [j, b] of [...tabs.children].entries()) b.setAttribute("aria-pressed", String(i === j));
@@ -769,7 +799,7 @@ export function mount(host: HTMLElement, io: Io): Engine {
 					),
 				),
 				...(f.bars ? [bars(f.bars)] : []),
-				el("p", { class: "um-say" }, f.caption),
+				el("p", { class: "um-say" }, ...markdown(f.caption)),
 				el("div", { class: "um-mute" }, `${k + 1} / ${frames.length}`),
 			);
 			next.disabled = k === frames.length - 1;
@@ -872,24 +902,34 @@ export function mount(host: HTMLElement, io: Io): Engine {
 	/** What the quest slot shows now, so a card someone types in is not drawn again. */
 	let asked = "";
 
-	function open(id: string) {
+	/** What the pane shows of the map, to draw it again only when that changed. */
+	let shown = "";
+	const subject = () => {
+		const e = edge(sel);
+		return JSON.stringify([korean, node(sel) ?? (e ? [e, name(sel)] : spec.nodes)]);
+	};
+
+	/** `again`: the same concept or link with a new text. A comment being written on it stays. */
+	function open(id: string, again = false) {
 		stop();
-		closeForm();
+		if (again) pop.hidden = true;
+		else closeForm();
 		sel = id;
+		shown = subject();
 		cursor = "";
 		const n = node(id);
 		const e = edge(id);
 		const next = () => el("div", { class: "um-next" });
 		detail.replaceChildren(el("div", { class: "um-now" }));
 		asked = "";
-		if (id === "recap") recap();
+		if (id === RECAP) recap();
 		else if (n) {
 			detail.append(
 				el("div", { class: "um-mute" }, n.title),
-				el("h2", {}, n.headline),
-				el("p", { class: "um-text" }, n.body),
+				el("h2", {}, ...inline(n.headline)),
+				el("p", { class: "um-text" }, ...markdown(n.body)),
 			);
-			if (n.example) detail.append(el("p", { class: "um-mute" }, t("예: {}", n.example)));
+			if (n.example) detail.append(el("p", { class: "um-mute" }, ...inline(t("예: {}", n.example))));
 			if (n.lab) detail.append(el("h3", {}, t("직접 해보기")), lab(n.lab));
 			if (n.quiz) {
 				const quiz = n.quiz;
@@ -903,21 +943,22 @@ export function mount(host: HTMLElement, io: Io): Engine {
 								onclick: () => {
 									for (const other of options.children) other.className = "";
 									b.className = i === quiz.answer ? "um-ok" : "um-bad";
-									feedback.textContent = (i === quiz.answer ? "" : t("다시 생각해 봐요. ")) + o.feedback;
+									feedback.replaceChildren(
+										i === quiz.answer ? "" : t("다시 생각해 봐요. "),
+										...markdown(o.feedback),
+									);
 									if (i === quiz.answer) {
-										feedback.textContent += t(
-											" 아래 실습이나 내 말로 설명하기로 확인받으면 형광펜이 칠해져요.",
-										);
+										feedback.append(t(" 아래 실습이나 내 말로 설명하기로 확인받으면 형광펜이 칠해져요."));
 										void save({ [`ok:${n.id}`]: true });
 									}
 								},
 							},
-							o.text,
+							el("span", {}, ...inline(o.text)),
 						);
 						return b;
 					}),
 				);
-				detail.append(el("h3", {}, quiz.question), options, feedback);
+				detail.append(el("h3", { class: "um-text" }, ...markdown(quiz.question)), options, feedback);
 			}
 			if (n.practice) detail.append(practice(n));
 			const out = el("div", { class: "um-mute" });
@@ -942,7 +983,7 @@ export function mount(host: HTMLElement, io: Io): Engine {
 					class: "um-pri",
 					onclick: () => {
 						show.disabled = true;
-						out.replaceChildren(el("div", { class: "um-lab" }, el("p", {}, e.answer)));
+						out.replaceChildren(el("div", { class: "um-lab um-text" }, ...markdown(e.answer)));
 						void save({ [`ok:${id}`]: true });
 					},
 				},
@@ -950,7 +991,7 @@ export function mount(host: HTMLElement, io: Io): Engine {
 			);
 			detail.append(
 				el("div", { class: "um-mute" }, name(id)),
-				el("h2", { class: "um-text" }, e.question),
+				el("h2", { class: "um-text" }, ...markdown(e.question)),
 				explain(id, t("답을 보기 전에 짐작해서 적어 보세요")),
 				el("div", { class: "um-row" }, show),
 				out,
@@ -969,13 +1010,13 @@ export function mount(host: HTMLElement, io: Io): Engine {
 			const body = el(
 				"div",
 				{},
-				el("div", {}, n.summary),
-				el("div", { class: "um-mute" }, n.example ? t("예: {}", n.example) : ""),
+				el("div", {}, ...inline(n.summary)),
+				el("div", { class: "um-mute" }, ...(n.example ? inline(t("예: {}", n.example)) : [])),
 			);
 			const row = el(
 				"div",
 				{ class: "um-rc", role: "button", tabindex: 0 },
-				el("b", {}, `${i + 1}. ${n.title}: ${n.headline}`),
+				el("b", {}, `${i + 1}. ${n.title}: `, ...inline(n.headline)),
 				body,
 				el(
 					"button",
@@ -1044,7 +1085,8 @@ export function mount(host: HTMLElement, io: Io): Engine {
 				? [el("h3", {}, t("내 생각이 바뀐 순간들")), ...changed.map(([id, c]) => change(c, name(id)))]
 				: []),
 			el("h3", {}, t("마지막: 내 말로 설명하기")),
-			explain("recap", t("전체 과정을 처음부터 서너 문장으로")),
+			explain(RECAP, t("전체 과정을 처음부터 서너 문장으로")),
+			el("div", { class: "um-verdict" }),
 		);
 	}
 
@@ -1067,7 +1109,7 @@ export function mount(host: HTMLElement, io: Io): Engine {
 			spec.edges.filter((e) => done(edgeId(e))).length,
 			spec.edges.length,
 		);
-		const open_ = [...marksOf.keys()].filter((id) => verdict(id)?.level === "gap");
+		const open_ = [...marksOf.keys(), RECAP].filter((id) => verdict(id)?.level === "gap");
 		if (open_.length) {
 			progress.append(
 				" ",
@@ -1089,18 +1131,28 @@ export function mount(host: HTMLElement, io: Io): Engine {
 		if (showing !== asked) {
 			asked = showing;
 			const kept = changes(sel);
-			detail
-				.querySelector(".um-now")
-				?.replaceChildren(
-					...(judged?.level === "gap" ? [quest(sel, judged)] : []),
-					...(kept.length ? [el("h3", {}, t("생각이 바뀐 순간")), ...kept.map((c) => change(c))] : []),
-				);
+			keepDrafts(() =>
+				detail
+					.querySelector(".um-now")
+					?.replaceChildren(
+						...(judged?.level === "gap" ? [quest(sel, judged)] : []),
+						...(kept.length ? [el("h3", {}, t("생각이 바뀐 순간")), ...kept.map((c) => change(c))] : []),
+					),
+			);
 		}
 		detail
 			.querySelector(".um-verdict")
 			?.replaceChildren(
 				...(judged && judged.level !== "gap"
-					? [el("div", { class: "um-lab um-text um-ok" }, el("b", {}, t(LEVEL[judged.level])), ` ${judged.note}`)]
+					? [
+							el(
+								"div",
+								{ class: "um-lab um-text um-ok" },
+								el("b", {}, t(LEVEL[judged.level])),
+								" ",
+								...markdown(judged.note),
+							),
+						]
 					: []),
 			);
 		const next = detail.querySelector(".um-next");
@@ -1182,7 +1234,7 @@ export function mount(host: HTMLElement, io: Io): Engine {
 					el("span", { class: "um-quote" }, c.quote),
 					el("p", {}, c.text),
 					reply
-						? el("p", { class: "um-lab um-text" }, `Pi  ${String(reply)}`)
+						? el("p", { class: "um-lab um-text" }, `${io.agent ?? "Pi"}  `, ...markdown(String(reply)))
 						: el("p", { class: "um-mute" }, t("Pi의 답을 기다리는 중")),
 					el("button", { onclick: () => void save({ [`c:${c.id}`]: null, [`r:${c.id}`]: null }) }, t("지우기")),
 				);
@@ -1294,11 +1346,14 @@ export function mount(host: HTMLElement, io: Io): Engine {
 				relabel();
 				heading.textContent = spec.title;
 				drawMap();
-				open(sel === "recap" || node(sel) || edge(sel) ? sel : (spec.nodes[0]?.id ?? ""));
+				if (sel !== RECAP && !node(sel) && !edge(sel)) open(spec.nodes[0]?.id ?? "");
+				else if (subject() !== shown) keepDrafts(() => open(sel, true));
+				else paint();
 			} else {
 				for (const box of detail.querySelectorAll<HTMLTextAreaElement>("textarea[data-note]")) {
-					if (document.activeElement !== box && !box.value)
-						box.value = String(data[`note:${box.dataset.note}`] ?? "");
+					if (document.activeElement === box || box.value) continue;
+					box.value = String(data[`note:${box.dataset.note}`] ?? "");
+					stored.set(box, box.value);
 				}
 				paint();
 			}

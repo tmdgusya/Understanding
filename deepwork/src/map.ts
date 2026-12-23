@@ -1,8 +1,8 @@
 // The map kind for Deepwork: its values and its methods as pure reducers. Deepwork queues the calls of one map and runs
 // read, reduce and commit as one step, so two writes never lose each other. The rules are rules.ts, shared with Pi Roam.
 import { defineObject, Type } from "@deepwork/sdk";
-import { assessData, changeData, checkPipeline, checkSpec, MapRuleError, upsertSpec } from "../../rules.ts";
-import { MAP_MAX, MapEdge, MapNode, MapSpec, MapValues, VerdictArgs } from "./schema.ts";
+import { assessData, changeData, checkPipeline, checkSpec, MAP_MAX, upsertSpec } from "../../rules.ts";
+import { MapEdge, MapNode, MapSpec, MapValues, VerdictArgs } from "./schema.ts";
 
 /** The extension's id: its tools are named `<id>_map_<method>`. */
 export const PACKAGE_ID = "understanding";
@@ -38,7 +38,7 @@ const Args = {
 	assess: Type.Object(VerdictArgs.properties, {
 		additionalProperties: false,
 		description:
-			"Records how far the learner understands a concept (node id) or link (`from-to`), from their own words or work. `quote`: their exact words. With level gap it is a quest on the map: `note` your guess at what they believe, `explain` the missing step, `question` a new case that tells whether the guess is right.",
+			"Records how far the learner understands a concept (node id), a link (`from-to`) or the whole process (`recap`), from their own words or work. `quote`: their exact words. With level gap it is a quest on the map: `note` your guess at what they believe, `explain` the missing step, `question` a new case that tells whether the guess is right.",
 	}),
 	reply: Type.Object(
 		{
@@ -56,15 +56,6 @@ const Args = {
 	),
 };
 
-/** A merged map within the schema's counts. The host checks a reducer's result too, but fails it as an internal error. */
-function counted<S extends { readonly nodes: readonly unknown[]; readonly edges: readonly unknown[] }>(spec: S): S {
-	for (const key of ["nodes", "edges"] as const) {
-		const max = MAP_MAX[key];
-		if (spec[key].length > max) throw new MapRuleError("badSpec", `understanding-map: more than ${max} ${key}`);
-	}
-	return spec;
-}
-
 export const map = defineObject({
 	kind: "map",
 	schemaVersion: 1,
@@ -73,7 +64,7 @@ export const map = defineObject({
 		replace: { args: Args.replace, reduce: (values, { spec }) => ({ ...values, spec: checkSpec(spec) }) },
 		upsert: {
 			args: Args.upsert,
-			reduce: (values, change) => ({ ...values, spec: checkSpec(counted(upsertSpec(values.spec, change))) }),
+			reduce: (values, change) => ({ ...values, spec: checkSpec(upsertSpec(values.spec, change)) }),
 		},
 		setPipeline: {
 			args: Args.setPipeline,

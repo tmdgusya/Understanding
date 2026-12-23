@@ -2,7 +2,7 @@ import { callerKeyOf, defineFacet, nul, union, until } from "@earendil-works/pi-
 import { Gives, ServerRuntime, thingServer, WorkspaceKindOf } from "@earendil-works/pi-roam/v1/server";
 import { MapData, MapKind, MapSpec, Pipeline } from "./contract.ts";
 import { understandingMapPlugin } from "./plugin.ts";
-import { assessData, changeData } from "./rules.ts";
+import { assessData, changeData, upsertSpec } from "./rules.ts";
 import { sent } from "./sends.ts";
 import { checkPipeline, checkSpec, ruled } from "./spec.ts";
 
@@ -41,6 +41,10 @@ export default defineFacet((host) => {
 				replace: async ({ spec: next }, ctx) => {
 					checkSpec(next);
 					await spec.update(() => next, ctx);
+					return null;
+				},
+				upsert: async (change, ctx) => {
+					await spec.update((before) => checkSpec(upsertSpec(before, change)), ctx);
 					return null;
 				},
 				change: async ({ set }, ctx) => {

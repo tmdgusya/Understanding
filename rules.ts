@@ -4,6 +4,10 @@
 
 export const SPEC_BYTES_MAX = 512 * 1024;
 export const DATA_BYTES_MAX = 512 * 1024;
+/** The most concepts and links a map holds. */
+export const MAP_MAX = { nodes: 36, edges: 80 } as const;
+/** The whole process, explained in the recap: judged like a concept, so no concept takes its id. */
+export const RECAP = "recap";
 
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 export type Notebook = Readonly<Record<string, Json>>;
@@ -52,10 +56,12 @@ export function checkSpec<S extends SpecShape<NodeShape, EdgeShape>>(spec: S): S
 		throw new MapRuleError("badSpec", `understanding-map: ${why}`);
 	};
 	if (bytes(spec) > SPEC_BYTES_MAX) fail("the map is larger than 512 KiB");
+	for (const key of ["nodes", "edges"] as const)
+		if (spec[key].length > MAP_MAX[key]) fail(`more than ${MAP_MAX[key]} ${key}`);
 	const ids = new Set<string>();
 	const cells = new Set<string>();
 	for (const node of spec.nodes) {
-		if (ids.has(node.id) || node.id === "recap") fail(`node id "${node.id}" is taken`);
+		if (ids.has(node.id) || node.id === RECAP) fail(`node id "${node.id}" is taken`);
 		ids.add(node.id);
 		const cell = `${node.col},${node.row}`;
 		if (cells.has(cell)) fail(`two nodes at col,row ${cell}`);
@@ -133,11 +139,21 @@ export function upsertSpec<N extends { readonly id: string }, E extends EdgeShap
 	return { title: spec.title, nodes, edges };
 }
 
+/**
+ * The note (`note:<key>`) that holds the answer to a gap's question. Each question has its own, so a new one starts
+ * empty. The capital letter keeps it apart from every concept's and link's own note.
+ */
+export function questKey(id: string, question: string): string {
+	let hash = 0x811c9dc5;
+	for (let i = 0; i < question.length; i++) hash = Math.imul(hash ^ question.charCodeAt(i), 0x01000193);
+	return `${id}-Q${(hash >>> 0).toString(36)}`;
+}
+
 /** Sets keys of the learner's data; `null` removes a key. A learner may take back a guess about them and a kept change, never write one. */
 export function changeData(before: Notebook, set: Readonly<Record<string, Json>>): Record<string, Json> {
 	const after: Record<string, Json> = { ...before };
 	for (const [key, value] of Object.entries(set)) {
-		const own = /^(ok|note|c|r):[A-Za-z0-9_-]{1,80}$/.test(key);
+		const own = /^(ok|note|c|r):[A-Za-z0-9_-]{1,100}$/.test(key);
 		const back = value === null && /^(v|h):[A-Za-z0-9_-]{1,81}$/.test(key);
 		if (!own && !back) throw new MapRuleError("args", `understanding-map: key ${key}`);
 		if (value === null) delete after[key];
@@ -157,7 +173,8 @@ export type Verdict = {
 };
 
 /**
- * Records the agent's judgement of a concept (node id) or link (`from-to`) as `v:<id>`. A gap that closed stays in the
+ * Records the agent's judgement of a concept (node id), a link (`from-to`) or the whole process (`recap`) as
+ * `v:<id>`. A gap that closed stays in the
  * notebook as `h:<id>`: what they said then and now, in their own words, the last 20.
  */
 export function assessData(
@@ -166,11 +183,14 @@ export function assessData(
 	{ id, ...verdict }: Verdict,
 	at: number,
 ): Record<string, Json> {
-	if (!spec.nodes.some((n) => n.id === id) && !spec.edges.some((e) => `${e.from}-${e.to}` === id)) {
+	const known = id === RECAP || spec.nodes.some((n) => n.id === id);
+	if (!known && !spec.edges.some((e) => `${e.from}-${e.to}` === id)) {
 		throw new MapRuleError("args", `understanding-map: no concept or link "${id}"`);
 	}
 	const after: Record<string, Json> = { ...before, [`v:${id}`]: { ...verdict, at } };
-	const was = before[`v:${id}`] as { level?: string; note?: string; quote?: string } | undefined;
+	const was = before[`v:${id}`] as { level?: string; note?: string; quote?: string; question?: string } | undefined;
+	if (was?.question && (verdict.level !== "gap" || verdict.question !== was.question))
+		delete after[`note:${questKey(id, was.question)}`];
 	if (was?.level === "gap" && was.quote && verdict.level !== "gap" && verdict.quote) {
 		const kept = before[`h:${id}`];
 		after[`h:${id}`] = [

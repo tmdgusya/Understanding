@@ -23,6 +23,7 @@ import {
 } from "@earendil-works/pi-roam/v1";
 import { messages } from "./messages.ts";
 import { understandingMapPlugin } from "./plugin.ts";
+import { MAP_MAX } from "./rules.ts";
 
 const Short = str({ max: 300 });
 const Long = str({ max: 4_000 });
@@ -81,8 +82,8 @@ export type MapEdge = Static<typeof MapEdge>;
 /** A whole map. Nodes are listed in the order a learner walks them. */
 export const MapSpec = obj({
 	title: str({ max: 200 }),
-	nodes: arr(MapNode, { max: 36 }),
-	edges: arr(MapEdge, { max: 80 }),
+	nodes: arr(MapNode, { max: MAP_MAX.nodes }),
+	edges: arr(MapEdge, { max: MAP_MAX.edges }),
 });
 export type MapSpec = Static<typeof MapSpec>;
 
@@ -123,7 +124,7 @@ export { DATA_BYTES_MAX, SPEC_BYTES_MAX } from "./rules.ts";
 export const Level = oneOf("gap", "explained", "applied");
 
 /**
- * The agent's judgement of a concept (node id) or link (`from-to`). `quote`: the learner's own words it rests on. A gap is
+ * The agent's judgement of a concept (node id), a link (`from-to`) or the whole process (`recap`). `quote`: the learner's own words it rests on. A gap is
  * a guess shown as a quest on the map: `note` is what they seem to believe, `explain` the missing step, `question` what
  * tells whether the guess is right.
  */
@@ -146,17 +147,25 @@ export const SendArgs = obj({ json: str({ min: 1, max: 16 * 1024 }), requestId: 
 export const MapView = understandingMapPlugin.view("map");
 
 export const MapKind = understandingMapPlugin.thing("map", {
-	version: 3,
+	version: 4,
 	make: { atLeast: editor },
 	state: { spec: MapSpec, data: MapData, pipeline: union([Pipeline, nul()]) },
 	methods: {
 		/** Replaces the map. */
 		replace: method(obj({ spec: MapSpec })),
+		/** Adds or replaces concepts and links in the map as it is stored now, so two calls at once both stay. */
+		upsert: method(
+			obj({
+				nodes: opt(arr(MapNode, { max: MAP_MAX.nodes })),
+				edges: opt(arr(MapEdge, { max: MAP_MAX.edges })),
+				before: opt(str({ max: 40 })),
+			}),
+		),
 		/** Sets the process shown as a factory; `null` removes it. */
 		setPipeline: method(obj({ pipeline: union([Pipeline, nul()]) })),
 		/** Sets keys of the learner's data; a `null` value removes its key. */
 		change: method(obj({ set: map(unknown() as Schema<JsonValue>) })),
-		/** Records the agent's judgement of a concept (node id) or link (`from-to`). */
+		/** Records the agent's judgement of a concept (node id), a link (`from-to`) or the whole process (`recap`). */
 		assess: method(obj(VERDICT_FIELDS)),
 		/** Sends a learner's question or explanation to the agent of the session the map lives in. */
 		send: method(SendArgs, nul()),
@@ -169,7 +178,7 @@ export const MapKind = understandingMapPlugin.thing("map", {
 		},
 		write: {
 			label: messages.message("tickWrite"),
-			gives: ["read", "replace", "setPipeline", "assess"],
+			gives: ["read", "replace", "upsert", "setPipeline", "assess"],
 			atLeast: participant,
 		},
 	},
