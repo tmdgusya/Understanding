@@ -27,6 +27,7 @@ else {
 		change: (set) => bridge.object.call("change", { set }),
 		send: (value) => bridge.thread.send(viewMessage(value)),
 		agent: "DeepWork",
+		clickToSend: true,
 	});
 	bridge.object.subscribe(({ values }) => engine.update(values.spec, values.data, values.pipeline));
 }

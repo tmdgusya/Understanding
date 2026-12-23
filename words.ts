@@ -60,6 +60,7 @@ export const en: Readonly<Record<string, string>> = {
 	"Pi의 답을 기다리는 중": "Waiting for Pi",
 	지우기: "Delete",
 	"코멘트를 적어 주세요.": "Write a comment first.",
+	"Enter를 누르면 Pi에게 보내요.": "Press Enter to send to Pi.",
 	"공장 보기": "Watch it run",
 	"진행 위치": "Position",
 	따라가기: "Follow",

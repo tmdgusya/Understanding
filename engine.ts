@@ -28,6 +28,9 @@ export type Io = {
 	send(value: Record<string, unknown>): Promise<void>;
 	/** Who answers in the conversation, as the page names it. Pi when unset. */
 	agent?: string;
+	/** The host takes a send only right after the person's own click (Deepwork's view): every send starts in a click
+	 * handler before any await, and Ctrl+Enter moves to the send button instead of pressing it. */
+	clickToSend?: boolean;
 };
 export type Engine = { update(spec: MapSpec, data: MapData, pipeline?: Pipeline | null): void; destroy(): void };
 type Comment = { on: string; quote: string; before: string; text: string; at: number };
@@ -1244,7 +1247,12 @@ export function mount(host: HTMLElement, io: Io): Engine {
 	form.onkeydown = (e) => {
 		if (e.isComposing) return;
 		if (e.key === "Escape") cancel.click();
-		if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) sendComment.click();
+		if (e.key !== "Enter" || !(e.metaKey || e.ctrlKey)) return;
+		if (!io.clickToSend) sendComment.click();
+		else {
+			sendComment.focus();
+			status.textContent = t("Enter를 누르면 Pi에게 보내요.");
+		}
 	};
 	sendComment.onclick = async () => {
 		const text = input.value.trim();
@@ -1257,24 +1265,17 @@ export function mount(host: HTMLElement, io: Io): Engine {
 		const id = crypto.randomUUID().slice(0, 12);
 		sendComment.disabled = true;
 		status.textContent = t("보내는 중…");
-		try {
-			await io.change({ [`c:${id}`]: { ...comment, text, at: Date.now() } });
-			try {
-				await io.send({
-					type: "comment",
-					commentId: id,
-					about: name(comment.on),
-					quote: comment.quote,
-					comment: text,
-				});
-			} catch (error) {
-				await io.change({ [`c:${id}`]: null });
-				throw error;
-			}
-			if (pending === comment) closeForm();
-		} catch (error) {
-			status.textContent = t("보내지 못했어요. {}", (error as Error).message);
-		}
+		const key = `c:${id}`;
+		const [sent, saved] = await Promise.allSettled([
+			io.send({ type: "comment", commentId: id, about: name(comment.on), quote: comment.quote, comment: text }),
+			io.change({ [key]: { ...comment, text, at: Date.now() } }),
+		]);
+		if (sent.status === "rejected") {
+			if (saved.status === "fulfilled") await save({ [key]: null });
+			status.textContent = t("보내지 못했어요. {}", (sent.reason as Error).message);
+		} else if (saved.status === "rejected") {
+			status.textContent = t("저장하지 못했어요. {}", (saved.reason as Error).message);
+		} else if (pending === comment) closeForm();
 		sendComment.disabled = false;
 	};
 
